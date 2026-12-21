@@ -1,16 +1,59 @@
-    async function loadData() {
-      try {
-        const res = await fetch("./market_data.json?t=" + Date.now());
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const rawText = await res.text();
-        const cleanText = rawText.replace(/\b-?Infinity\b|\bNaN\b/g, "null");
-        DATA = JSON.parse(cleanText);
-        document.getElementById("metaInfo").innerHTML =
-          `<b>${DATA.totalScanned || (DATA.stocks || []).length}</b> NSE Stocks<br>${DATA.updatedAt || ""}`;
-        render();
-      } catch (err) {
-        document.getElementById("metaInfo").textContent = "Load Error";
-        document.getElementById("app").innerHTML =
-          `<div class="empty">Error: <b>${err.message}</b></div>`;
-      }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NSE Market Radar AI</title>
+  <style>
+    :root {
+      --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #f3f4f6;
+      --muted: #9ca3af; --green: #10b981; --red: #ef4444; --blue: #3b82f6;
+      --amber: #f59e0b; --purple: #8b5cf6;
     }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
+    header {
+      position: sticky; top: 0; z-index: 20; background: rgba(11, 17, 32, 0.95);
+      border-bottom: 1px solid var(--border); padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .brand { font-size: 16px; font-weight: 700; }
+    .brand span { color: var(--green); }
+    .meta { font-size: 11px; color: var(--muted); text-align: right; }
+    main { padding: 12px; max-width: 720px; margin: 0 auto; }
+    .section-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin: 12px 0 8px; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { white-space: nowrap; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--card); border: 1px solid var(--border); color: var(--muted); cursor: pointer; }
+    .chip.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .search-box { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 14px; margin-bottom: 10px; outline: none; }
+    .boost-card { background: linear-gradient(135deg, #1e1b4b, #111827); border: 1px solid #4338ca; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .boost-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .boost-title { font-size: 14px; font-weight: 700; color: #e0e7ff; }
+    .boost-badge { background: rgba(16, 185, 129, 0.2); color: var(--green); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+    .boost-row { font-size: 12px; color: #c7d2fe; margin-top: 4px; line-height: 1.4; }
+    .boost-row strong { color: #fff; }
+    .stock-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 9px; cursor: pointer; }
+    .stock-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .sym { font-size: 15px; font-weight: 700; }
+    .sec-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .price-box { text-align: right; }
+    .ltp { font-size: 15px; font-weight: 700; }
+    .chg { font-size: 12px; font-weight: 600; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .tag { font-size: 10.5px; font-weight: 600; padding: 3px 7px; border-radius: 6px; background: #1f2937; color: #d1d5db; }
+    .tag.score { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+    .tag.pattern { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; }
+    .tag.breakout { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .tag.vol { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    nav.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: #0f172a; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 0; }
+    .nav-btn { background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; cursor: pointer; }
+    .nav-btn.active { color: var(--blue); }
+    .nav-icon { font-size: 16px; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--card); width: 100%; max-width: 720px; max-height: 92vh; border-radius: 16px 16px 0 0; overflow-y: auto; padding: 16px; border-top: 1px solid var(--border); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .close-btn { background: #1f2937; color: #fff; border: none; border-radius: 8px; padding
