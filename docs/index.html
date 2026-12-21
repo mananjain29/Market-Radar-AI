@@ -1,9 +1,8 @@
     async function loadData() {
       try {
         const res = await fetch("./market_data.json?t=" + Date.now());
-        if (!res.ok) throw new Error("HTTP " + res.status + " (Pages still deploying)");
+        if (!res.ok) throw new Error("HTTP " + res.status);
         const rawText = await res.text();
-        // Sanitize Python NaN / Infinity values so JavaScript can parse cleanly
         const cleanText = rawText.replace(/\b-?Infinity\b|\bNaN\b/g, "null");
         DATA = JSON.parse(cleanText);
         document.getElementById("metaInfo").innerHTML =
@@ -12,6 +11,6 @@
       } catch (err) {
         document.getElementById("metaInfo").textContent = "Load Error";
         document.getElementById("app").innerHTML =
-          `<div class="empty">Could not load market_data.json:<br><br><b>${err.message}</b></div>`;
+          `<div class="empty">Error: <b>${err.message}</b></div>`;
       }
     }
