@@ -1,0 +1,38 @@
+name: NSE A-Z Market Radar Scan
+
+on:
+  schedule:
+    - cron: "5 4 * * 1-5"    # 9:35 AM IST
+    - cron: "0 6 * * 1-5"    # 11:30 AM IST
+    - cron: "0 8 * * 1-5"    # 1:30 PM IST
+    - cron: "30 10 * * 1-5"  # 4:00 PM IST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run A-Z Scanner
+        run: python scanner.py
+
+      - name: Commit updated market data
+        run: |
+          git config user.name "MarketRadarBot"
+          git config user.email "bot@users.noreply.github.com"
+          git add docs/market_data.json docs/fundamentals_cache.json
+          git diff --staged --quiet || git commit -m "Update NSE A-Z market scan"
+          git push
