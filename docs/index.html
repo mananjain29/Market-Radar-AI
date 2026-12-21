@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NSE Market Radar AI</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --green: #10b981;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 17, 32, 0.95); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border); padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .brand { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand span { color: var(--green); }
+    .meta { font-size: 11px; color: var(--muted); text-align: right; }
+
+    main { padding: 12px; max-width: 720px; margin: 0 auto; }
+    .section-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin: 12px 0 8px; letter-spacing: 0.6px; }
+
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      white-space: nowrap; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--card); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    }
+    .chip.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+    .search-box {
+      width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 14px; margin-bottom: 10px; outline: none;
+    }
+    .search-box:focus { border-color: var(--blue); }
+
+    .boost-card {
+      background: linear-gradient(135deg, #1e1b4b, #111827);
+      border: 1px solid #4338ca; border-radius: 12px; padding: 12px; margin-bottom: 10px;
+    }
+    .boost-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .boost-title { font-size: 14px; font-weight: 700; color: #e0e7ff; }
+    .boost-badge { background: rgba(16, 185, 129, 0.2); color: var(--green); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+    .boost-row { font-size: 12px; color: #c7d2fe; margin-top: 4px; line-height: 1.4; }
+    .boost-row strong { color: #fff; }
+
+    .stock-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 9px; cursor: pointer; transition: border-color 0.15s;
+    }
+    .stock-card:active { border-color: var(--blue); }
+    .stock-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .sym { font-size: 15px; font-weight: 700; }
+    .sec-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .price-box { text-align: right; }
+    .ltp { font-size: 15px; font-weight: 700; }
+    .chg { font-size: 12px; font-weight: 600; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .tag { font-size: 10.5px; font-weight: 600; padding: 3px 7px; border-radius: 6px; background: #1f2937; color: #d1d5db; }
+    .tag.score { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+    .tag.pattern { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; }
+    .tag.breakout { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .tag.vol { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: #0f172a; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 0;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--blue); }
+    .nav-icon { font-size: 16px; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 50;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--card); width: 100%; max-width: 720px; max-height: 92vh;
+      border-radius: 16px 16px 0 0; overflow-y: auto; padding: 16px; border-top: 1px solid var(--border);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .close-btn { background: #1f2937; color: #fff; border: none; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
+    .grid-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+    .metric-label { font-size: 10px; color: var(--muted); }
+    .metric-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
+    #tvChart { width: 100%; height: 320px; border-radius: 10px; overflow: hidden; margin-top: 10px; border: 1px solid var(--border); }
+    .empty { text-align: center; color: var(--muted); padding: 36px 12px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">NSE <span>Radar AI</span></div>
+    <div class="meta" id="metaInfo">Loading scan...</div>
+  </header>
+
+  <main id="app"></main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('radar', this)"><span class="nav-icon">⚡</span>Radar</button>
+    <button class="nav-btn" onclick="switchTab('patterns', this)"><span class="nav-icon">🕯️</span>Patterns</button>
+    <button class="nav-btn" onclick="switchTab('tech', this)"><span class="nav-icon">📈</span>52W/RSI</button>
+    <button class="nav-btn" onclick="switchTab('sectors', this)"><span class="nav-icon">🔥</span>Sectors</button>
+    <button class="nav-btn" onclick="switchTab('search', this)"><span class="nav-icon">🔍</span>A-Z</button>
+  </nav>
+
+  <div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <script>
+    let DATA = { stocks: [], sectorBoosts: [], updatedAt: "", totalScanned: 0 };
+    let currentTab = "radar";
+    let patternFilter = "ALL";
+    let techFilter = "NEAR_52H";
+    let searchQuery = "";
+
+    async function loadData() {
+      try {
+        const res = await fetch("./market_data.json?t=" + Date.now());
+        if (!res.ok) throw new Error("market_data.json not found yet");
+        DATA = await res.json();
+        document.getElementById("metaInfo").innerHTML =
+          `<b>${DATA.totalScanned}</b> NSE Stocks<br>${DATA.updatedAt}`;
+        render();
+      } catch (err) {
+        document.getElementById("app").innerHTML =
+          `<div class="empty">Waiting for first GitHub Actions scan...<br><br>${err.message}</div>`;
+      }
+    }
+
+    function switchTab(tab, btn) {
+      currentTab = tab;
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+      window.scrollTo(0, 0);
+    }
+
+    function stockCardHtml(s) {
+      const chgClass = s.chgPct >= 0 ? "pos" : "neg";
+      const sign = s.chgPct >= 0 ? "+" : "";
+      const patTags = (s.patterns || []).map(p => `<span class="tag pattern">${p}</span>`).join("");
+      const boTag = s.breakout ? `<span class="tag breakout">20D Breakout</span>` : "";
+      const volTag = s.volRatio >= 2 ? `<span class="tag vol">Vol ${s.volRatio}x</span>` : "";
+      return `
+        <div class="stock-card" onclick="openStock('${s.symbol}')">
+          <div class="stock-top">
+            <div>
+              <div class="sym">${s.symbol}</div>
+              <div class="sec-sub">${s.sector || "NSE Equity"} • RSI ${s.rsi}</div>
+            </div>
+            <div class="price-box">
+              <div class="ltp">₹${s.ltp}</div>
+              <div class="chg ${chgClass}">${sign}${s.chgPct}%</div>
+            </div>
+          </div>
+          <div class="tags">
+            <span class="tag score">Score ${s.score}/100</span>
+            ${boTag}${volTag}${patTags}
+            <span class="tag">52H: ${s.dist52h}%</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function boostCardHtml(b) {
+      return `
+        <div class="boost-card">
+          <div class="boost-header">
+            <div class="boost-title">🔥 ${b.sector}</div>
+            <div class="boost-badge">${b.moverCount} Movers • Avg ${b.avgChg >= 0 ? '+' : ''}${b.avgChg}%</div>
+          </div>
+          <div class="boost-row"><strong>Leaders:</strong> ${b.leaders.join(", ") || "—"}</div>
+          <div class="boost-row"><strong>Watch Laggards:</strong> ${b.laggards.join(", ") || "None"}</div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const app = document.getElementById("app");
+      const stocks = DATA.stocks || [];
+
+      if (currentTab === "radar") {
+        let html = "";
+        if (DATA.sectorBoosts && DATA.sectorBoosts.length > 0) {
+          html += `<div class="section-title">Sector Boost Anomalies</div>`;
+          html += DATA.sectorBoosts.slice(0, 3).map(boostCardHtml).join("");
+        }
+        html += `<div class="section-title">Top Conviction Setups (0–100)</div>`;
+        html += stocks.slice(0, 40).map(stockCardHtml).join("") || `<div class="empty">No stocks loaded.</div>`;
+        app.innerHTML = html;
+        return;
+      }
+
+      if (currentTab === "patterns") {
+        const pats = ["ALL", "Morning Star", "Bullish Engulfing", "Hammer", "Piercing Line", "Three White Soldiers", "Inside Bar", "Doji"];
+        const chips = pats.map(p =>
+          `<button class="chip ${patternFilter === p ? 'active' : ''}" onclick="patternFilter='${p}'; render()">${p}</button>`
+        ).join("");
+        const filtered = stocks.filter(s =>
+          patternFilter === "ALL" ? (s.patterns && s.patterns.length > 0) : (s.patterns || []).includes(patternFilter)
+        );
+        app.innerHTML = `<div class="chips">${chips}</div><div class="section-title">${filtered.length} Pattern Hits</div>` +
+          (filtered.slice(0, 60).map(stockCardHtml).join("") || `<div class="empty">No stocks matched this pattern today.</div>`);
+        return;
+      }
+
+      if (currentTab === "tech") {
+        const filters = [
+          ["NEAR_52H", "Near 52W High"],
+          ["BREAKOUT", "20D Breakouts"],
+          ["VOL_SURGE", "Vol > 2.5x"],
+          ["RSI_LOW", "RSI Oversold (<35)"],
+          ["NEAR_52L", "Near 52W Low"]
+        ];
+        const chips = filters.map(([k, lbl]) =>
+          `<button class="chip ${techFilter === k ? 'active' : ''}" onclick="techFilter='${k}'; render()">${lbl}</button>`
+        ).join("");
+
+        let filtered = [];
+        if (techFilter === "NEAR_52H") filtered = stocks.filter(s => s.dist52h >= -5).sort((a,b) => b.dist52h - a.dist52h);
+        if (techFilter === "BREAKOUT") filtered = stocks.filter(s => s.breakout);
+        if (techFilter === "VOL_SURGE") filtered = stocks.filter(s => s.volRatio >= 2.5).sort((a,b) => b.volRatio - a.volRatio);
+        if (techFilter === "RSI_LOW") filtered = stocks.filter(s => s.rsi <= 35).sort((a,b) => a.rsi - b.rsi);
+        if (techFilter === "NEAR_52L") filtered = stocks.filter(s => s.dist52l <= 10).sort((a,b) => a.dist52l - b.dist52l);
+
+        app.innerHTML = `<div class="chips">${chips}</div><div class="section-title">${filtered.length} Matches</div>` +
+          (filtered.slice(0, 60).map(stockCardHtml).join("") || `<div class="empty">No matches right now.</div>`);
+        return;
+      }
+
+      if (currentTab === "sectors") {
+        const boosts = DATA.sectorBoosts || [];
+        app.innerHTML = `<div class="section-title">Active Sector Boosts (${boosts.length})</div>` +
+          (boosts.map(boostCardHtml).join("") || `<div class="empty">No unusual sector-wide boosts detected in the latest scan.</div>`);
+        return;
+      }
+
+      if (currentTab === "search") {
+        const q = searchQuery.trim().toUpperCase();
+        const filtered = q
+          ? stocks.filter(s => s.symbol.includes(q) || (s.sector || "").toUpperCase().includes(q))
+          : stocks.slice(0, 50);
+        app.innerHTML = `
+          <input class="search-box" id="qInput" type="text" placeholder="Search any NSE stock (A–Z) or sector..." value="${searchQuery}" oninput="searchQuery=this.value; renderSearchResults()" />
+          <div id="searchResults">${filtered.slice(0, 60).map(stockCardHtml).join("") || '<div class="empty">No stock found.</div>'}</div>
+        `;
+        const inp = document.getElementById("qInput");
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      }
+    }
+
+    function renderSearchResults() {
+      const q = searchQuery.trim().toUpperCase();
+      const filtered = q
+        ? (DATA.stocks || []).filter(s => s.symbol.includes(q) || (s.sector || "").toUpperCase().includes(q))
+        : (DATA.stocks || []).slice(0, 50);
+      document.getElementById("searchResults").innerHTML =
+        filtered.slice(0, 60).map(stockCardHtml).join("") || `<div class="empty">No stock found.</div>`;
+    }
+
+    function openStock(symbol) {
+      const s = (DATA.stocks || []).find(x => x.symbol === symbol);
+      if (!s) return;
+      const chgClass = s.chgPct >= 0 ? "pos" : "neg";
+      const modal = document.getElementById("modalContent");
+      modal.innerHTML = `
+        <div class="modal-head">
+          <div>
+            <div style="font-size:18px;font-weight:800">${s.symbol} <span style="font-size:13px" class="${chgClass}">₹${s.ltp} (${s.chgPct >= 0 ? '+' : ''}${s.chgPct}%)</span></div>
+            <div style="font-size:12px;color:var(--muted)">${s.sector || "NSE"} • ${s.industry || "Equity"}</div>
+          </div>
+          <button class="close-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="tags">
+          <span class="tag score">Conviction Score: ${s.score}/100</span>
+          ${s.breakout ? '<span class="tag breakout">20D Breakout</span>' : ''}
+          ${(s.patterns || []).map(p => `<span class="tag pattern">${p}</span>`).join("")}
+        </div>
+        <div class="grid-metrics">
+          <div class="metric"><div class="metric-label">P/E Ratio</div><div class="metric-val">${s.pe ?? "—"}</div></div>
+          <div class="metric"><div class="metric-label">Profit Growth</div><div class="metric-val">${s.profitGrowth != null ? s.profitGrowth + "%" : "—"}</div></div>
+          <div class="metric"><div class="metric-label">ROE</div><div class="metric-val">${s.roe != null ? s.roe + "%" : "—"}</div></div>
+          <div class="metric"><div class="metric-label">RSI (14)</div><div class="metric-val">${s.rsi}</div></div>
+          <div class="metric"><div class="metric-label">Volume Ratio</div><div class="metric-val">${s.volRatio}x</div></div>
+          <div class="metric"><div class="metric-label">Market Cap</div><div class="metric-val">${s.mcapCr ? "₹" + Math.round(s.mcapCr) + " Cr" : "—"}</div></div>
+          <div class="metric"><div class="metric-label">52W High</div><div class="metric-val">₹${s.high52w} (${s.dist52h}%)</div></div>
+          <div class="metric"><div class="metric-label">52W Low</div><div class="metric-val">₹${s.low52w} (+${s.dist52l}%)</div></div>
+          <div class="metric"><div class="metric-label">EMA Trend</div><div class="metric-val">${s.aboveEma20 ? "20✓" : "20✕"} ${s.aboveEma50 ? "50✓" : "50✕"} ${s.aboveEma200 ? "200✓" : "200✕"}</div></div>
+        </div>
+        <div id="tvChart">
+          <iframe src="https://s.tradingview.com/widgetembed/?symbol=NSE%3A${s.symbol}&interval=D&theme=dark&style=1&locale=en&hide_side_toolbar=1&allow_symbol_change=0" style="width:100%;height:100%;border:none;"></iframe>
+        </div>
+      `;
+      document.getElementById("modalBg").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBg").classList.remove("open");
+      document.getElementById("modalContent").innerHTML = "";
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
