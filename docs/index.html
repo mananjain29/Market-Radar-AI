@@ -6,11 +6,15 @@
   <title>NSE Market Radar AI</title>
   <style>
     body { margin: 0; padding: 14px; font-family: system-ui, sans-serif; background: #0b1120; color: #f3f4f6; }
-    .top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1f2937; padding-bottom: 10px; margin-bottom: 12px; }
-    .card { background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1f2937; padding-bottom: 10px; margin-bottom: 10px; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    input, select, button.more { background: #111827; color: #f3f4f6; border: 1px solid #374151; border-radius: 8px; padding: 9px 11px; font-size: 13px; }
+    input { flex: 1 1 180px; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 12px; margin-bottom: 9px; }
     .row { display: flex; justify-content: space-between; font-weight: 700; }
+    .pos { color: #10b981; } .neg { color: #ef4444; }
     .muted { color: #9ca3af; font-size: 12px; margin-top: 4px; }
-    .err { background: #450a0a; border: 1px solid #dc2626; color: #fecaca; padding: 12px; border-radius: 10px; white-space: pre-wrap; }
+    button.more { width: 100%; background: #2563eb; border-color: #2563eb; font-weight: 700; cursor: pointer; margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -18,31 +22,58 @@
     <div><strong>NSE Radar AI</strong></div>
     <div id="status" class="muted">Loading...</div>
   </div>
+  <div class="controls">
+    <input id="q" type="text" placeholder="Search A–Z symbol or sector (e.g. RELIANCE, TCS, HPCL)..." />
+    <select id="sortBy">
+      <option value="score">Sort: Score</option>
+      <option value="az">Sort: A–Z</option>
+      <option value="chg">Sort: % Change</option>
+      <option value="vol">Sort: Volume Ratio</option>
+    </select>
+  </div>
   <div id="out"></div>
+  <button id="moreBtn" class="more" style="display:none;">Load Next 100</button>
   <script>
-    window.addEventListener("error", (e) => {
-      document.getElementById("out").innerHTML = `<div class="err">JS Error: ${e.message}</div>`;
-    });
+    let allStocks = [];
+    let limit = 100;
+
+    function draw() {
+      const q = document.getElementById("q").value.trim().toUpperCase();
+      const sortBy = document.getElementById("sortBy").value;
+      let list = allStocks.filter(s =>
+        !q || (s.symbol || "").toUpperCase().includes(q) || (s.sector || "").toUpperCase().includes(q)
+      );
+      if (sortBy === "az") list = [...list].sort((a, b) => (a.symbol || "").localeCompare(b.symbol || ""));
+      if (sortBy === "chg") list = [...list].sort((a, b) => (b.chgPct ?? -999) - (a.chgPct ?? -999));
+      if (sortBy === "vol") list = [...list].sort((a, b) => (b.volRatio ?? -1) - (a.volRatio ?? -1));
+
+      const visible = list.slice(0, limit);
+      document.getElementById("status").textContent = `Showing ${visible.length} of ${list.length} (Total ${allStocks.length})`;
+      document.getElementById("out").innerHTML = visible.map(s => {
+        const chg = Number(s.chgPct ?? 0);
+        const cls = chg >= 0 ? "pos" : "neg";
+        const pats = (s.patterns || []).join(", ");
+        return `<div class="card">
+          <div class="row"><span>${s.symbol}</span><span class="${cls}">₹${s.ltp ?? "-"} (${chg >= 0 ? "+" : ""}${chg}%)</span></div>
+          <div class="muted">Score ${s.score ?? 0}/100 • RSI ${s.rsi ?? "-"} • Vol ${s.volRatio ?? "-"}x • ${s.sector || "NSE"}${pats ? " • " + pats : ""}</div>
+        </div>`;
+      }).join("") || `<div class="muted">No matching stocks.</div>`;
+
+      const btn = document.getElementById("moreBtn");
+      btn.style.display = visible.length < list.length ? "block" : "none";
+      btn.textContent = `Load Next 100 (${list.length - visible.length} remaining)`;
+    }
+
+    document.getElementById("q").addEventListener("input", () => { limit = 100; draw(); });
+    document.getElementById("sortBy").addEventListener("change", () => { limit = 100; draw(); });
+    document.getElementById("moreBtn").addEventListener("click", () => { limit += 100; draw(); });
+
     (async () => {
-      const out = document.getElementById("out");
-      const status = document.getElementById("status");
-      try {
-        const r = await fetch("./market_data.json?t=" + Date.now());
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        const txt = (await r.text()).replace(/\b-?Infinity\b|\bNaN\b/g, "null");
-        const data = JSON.parse(txt);
-        const stocks = Array.isArray(data.stocks) ? data.stocks : [];
-        status.textContent = `${stocks.length} stocks`;
-        out.innerHTML = stocks.slice(0, 50).map(s => `
-          <div class="card">
-            <div class="row"><span>${s.symbol || "?"}</span><span>₹${s.ltp ?? "-"} (${s.chgPct ?? 0}%)</span></div>
-            <div class="muted">Score ${s.score ?? 0}/100 • RSI ${s.rsi ?? "-"} • ${s.sector || "NSE"}</div>
-          </div>
-        `).join("") || `<div class="err">JSON parsed, but stocks array is empty.</div>`;
-      } catch (e) {
-        status.textContent = "Error";
-        out.innerHTML = `<div class="err">Fetch/Parse Error: ${e.message}</div>`;
-      }
+      const r = await fetch("./market_data.json?t=" + Date.now());
+      const txt = (await r.text()).replace(/\b-?Infinity\b|\bNaN\b/g, "null");
+      const data = JSON.parse(txt);
+      allStocks = Array.isArray(data.stocks) ? data.stocks : [];
+      draw();
     })();
   </script>
 </body>
