@@ -74,9 +74,11 @@
     .grid-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
     .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
     .metric-label { font-size: 10px; color: var(--muted); }
-    .metric-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
-    .tv-wrap { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-    .tv-link { display: inline-block; margin: 8px 0 2px; color: #60a5fa; font-size: 12px; text-decoration: none; }
+    .metric-val { font-size: 12.5px; font-weight: 700; margin-top: 2px; line-height: 1.35; }
+    .chart-box { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; background: #0b1120; padding: 10px; }
+    .chart-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .tv-link { color: #60a5fa; font-size: 12px; text-decoration: none; font-weight: 600; }
+    .side-toggle { display: inline-flex; gap: 6px; }
     @media (max-width: 600px) {
       .kv-strip { grid-template-columns: repeat(2, 1fr); }
       .grid-metrics { grid-template-columns: 1fr; }
@@ -167,8 +169,32 @@
     let selectedIds = new Set(["all"]);
     let activeCat = "All";
     let limit = 60;
+    let activeModalSymbol = null;
+    let activeModalSide = "BUY";
 
-    const fmt = (v, s = "") => (v === null || v === undefined || v === "" ? "—" : `${v}${s}`);
+    const fmt = (v, s = "") => (v === null || v === undefined || v === "" || Number.isNaN(Number(v)) ? "—" : `${v}${s}`);
+    const r2 = n => Math.round(n * 100) / 100;
+
+    function normalizePlan(ltp, rawPlan, atrPct, isShort) {
+      const price = Math.max(0.01, Number(ltp) || 1);
+      const atr = Math.max(price * 0.015, price * ((Number(atrPct) || 2.5) / 100));
+      let sl = Number(rawPlan?.stopLoss ?? rawPlan?.sl);
+      let t1 = Number(rawPlan?.target1);
+      let t2 = Number(rawPlan?.target2);
+
+      if (isShort) {
+        if (!Number.isFinite(sl) || sl <= price) sl = r2(price + 1.5 * atr);
+        if (!Number.isFinite(t1) || t1 >= price) t1 = r2(Math.max(0.01, price - 2.2 * atr));
+        if (!Number.isFinite(t2) || t2 >= t1) t2 = r2(Math.max(0.01, price - 3.8 * atr));
+      } else {
+        if (!Number.isFinite(sl) || sl >= price) sl = r2(Math.max(0.01, price - 1.5 * atr));
+        if (!Number.isFinite(t1) || t1 <= price) t1 = r2(price + 2.2 * atr);
+        if (!Number.isFinite(t2) || t2 <= t1) t2 = r2(price + 3.8 * atr);
+      }
+      const risk = Math.max(0.01, Math.abs(price - sl));
+      const reward = Math.max(0.01, Math.abs(t1 - price));
+      return { sl: r2(sl), t1: r2(t1), t2: r2(t2), rr1: r2(reward / risk).toFixed(1) };
+    }
 
     function getGhToken() {
       return (localStorage.getItem(GH_TOKEN_KEY) || "").trim();
@@ -236,22 +262,23 @@
       const chg = Number(s.chgPct ?? 0);
       const sw = s.swing || {};
       const isShort = sw.side === "SHORT_SWING";
+      const plan = normalizePlan(s.ltp, sw, s.atrPct, isShort);
       const mlPct = s.ml?.probUp5d != null ? (s.ml.probUp5d * 100).toFixed(1) + "%" : "—";
       const news = s.news || {};
       const patTags = (s.patterns || []).map(p => `<span class="tag ${BEAR_PATS.includes(p) ? "warn" : "pattern"}">${p}</span>`).join("");
       return `<div class="stock-card" onclick="openStock('${s.symbol}')">
         <div class="stock-top">
-          <div><div class="sym">${s.symbol}</div><div class="sec-sub">${s.sector || "Other"} • ${sw.side || "LONG_SWING"}</div></div>
+          <div><div class="sym">${s.symbol}</div><div class="sec-sub">${s.sector || "Other"} • ${isShort ? "SELL / SHORT" : "BUY / LONG"}</div></div>
           <div class="price-box"><div class="ltp">₹${fmt(s.ltp)}</div><div class="chg ${chg >= 0 ? "pos" : "neg"}">${chg >= 0 ? "+" : ""}${chg}%</div></div>
         </div>
         <div class="kv-strip">
           <div class="kv"><span>Swing / Tag</span><b>${fmt(sw.score)} • ${sw.tag || "—"}</b></div>
           <div class="kv"><span>ML 5d Prob</span><b>${mlPct}</b></div>
           <div class="kv"><span>News</span><b>${news.label || "Neutral"} (${fmt(news.score)})</b></div>
-          <div class="kv"><span>${isShort ? "Short Plan" : "Long Plan"}</span><b>SL ₹${fmt(sw.stopLoss)} • T1 ₹${fmt(sw.target1)}</b></div>
+          <div class="kv"><span>${isShort ? "Sell Plan" : "Buy Plan"}</span><b>SL ₹${plan.sl} • T1 ₹${plan.t1}</b></div>
         </div>
         <div class="tags">
-          <span class="tag ${isShort ? "warn" : "breakout"}">${isShort ? "SL above LTP • T1 below LTP" : "R:R " + fmt(sw.rr1, "R")}</span>
+          <span class="tag ${isShort ? "warn" : "breakout"}">${isShort ? `T2 ₹${plan.t2} < T1 < LTP < SL` : `SL < LTP < T1 < T2 • ${plan.rr1}R`}</span>
           <span class="tag">RSI ${fmt(s.rsi)}</span>
           ${patTags}
         </div>
@@ -300,7 +327,9 @@
         return;
       }
       document.getElementById("intraArea").innerHTML = head + rows.map(r => {
-        const cls = r.bias === "LONG_INTRADAY" ? "pos" : (r.bias === "SHORT_INTRADAY" ? "neg" : "");
+        const isShort = r.bias === "SHORT_INTRADAY";
+        const plan = normalizePlan(r.ltp, r, 2.2, isShort);
+        const cls = r.bias === "LONG_INTRADAY" ? "pos" : (isShort ? "neg" : "");
         return `<div class="stock-card" onclick="openStock('${r.symbol}')">
           <div class="stock-top">
             <div><div class="sym">${r.symbol}</div><div class="sec-sub">VWAP ₹${fmt(r.vwap)} • RSI ${fmt(r.rsi5m)} • ${r.timeframe || "5m"}</div></div>
@@ -308,76 +337,146 @@
           </div>
           <div class="tags">
             <span class="tag vol">Burst ${fmt(r.volBurst, "x")}</span>
-            <span class="tag warn">SL ₹${fmt(r.sl)}</span>
-            <span class="tag breakout">T1 ₹${fmt(r.target1)}</span>
-            <span class="tag score">T2 ₹${fmt(r.target2)}</span>
+            <span class="tag warn">SL ₹${plan.sl}</span>
+            <span class="tag breakout">T1 ₹${plan.t1}</span>
+            <span class="tag score">T2 ₹${plan.t2}</span>
           </div>
         </div>`;
       }).join("");
     }
 
-    function drawLevelCanvas(canvasId, ltp, sl, t1, t2, isShort) {
-      const c = document.getElementById(canvasId);
-      if (!c) return;
-      const ctx = c.getContext("2d");
-      const vals = [ltp, sl, t1, t2].filter(v => typeof v === "number" && !Number.isNaN(v));
-      if (vals.length < 2) return;
-      const minV = Math.min(...vals) * 0.985;
-      const maxV = Math.max(...vals) * 1.015;
-      const span = Math.max(0.01, maxV - minV);
-      const yOf = v => 155 - ((v - minV) / span) * 125;
+    function drawLadderChart(canvasId, ltp, plan, isShort, refPrice) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = canvas.clientWidth || 640;
+      const cssH = 230;
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
 
-      ctx.clearRect(0, 0, c.width, c.height);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
       ctx.fillStyle = "#0b1120";
-      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillRect(0, 0, cssW, cssH);
 
-      const lines = [
-        { label: `T2 ₹${t2}`, y: yOf(t2), color: "#10b981" },
-        { label: `T1 ₹${t1}`, y: yOf(t1), color: "#34d399" },
-        { label: `LTP ₹${ltp} (${isShort ? "SHORT" : "LONG"})`, y: yOf(ltp), color: "#60a5fa" },
-        { label: `SL ₹${sl}`, y: yOf(sl), color: "#ef4444" },
-      ];
-      lines.forEach(ln => {
-        ctx.strokeStyle = ln.color; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(135, ln.y); ctx.lineTo(c.width - 14, ln.y); ctx.stroke();
-        ctx.fillStyle = ln.color; ctx.font = "11.5px system-ui, sans-serif";
-        ctx.fillText(ln.label, 10, ln.y + 4);
+      const levels = isShort
+        ? [
+            { tag: "SL (Above)", val: plan.sl, color: "#ef4444", dash: [5, 4] },
+            { tag: "ENTRY / LTP", val: ltp, color: "#60a5fa", dash: [] },
+            { tag: "T1 (Below)", val: plan.t1, color: "#34d399", dash: [] },
+            { tag: "T2 (Below)", val: plan.t2, color: "#10b981", dash: [3, 3] },
+          ]
+        : [
+            { tag: "T2 (Above)", val: plan.t2, color: "#10b981", dash: [3, 3] },
+            { tag: "T1 (Above)", val: plan.t1, color: "#34d399", dash: [] },
+            { tag: "ENTRY / LTP", val: ltp, color: "#60a5fa", dash: [] },
+            { tag: "SL (Below)", val: plan.sl, color: "#ef4444", dash: [5, 4] },
+          ];
+
+      const prices = levels.map(x => x.val).concat(Number.isFinite(refPrice) && refPrice > 0 ? [refPrice] : []);
+      const minP = Math.min(...prices);
+      const maxP = Math.max(...prices);
+      const pad = Math.max(0.05, (maxP - minP) * 0.14);
+      const lo = minP - pad;
+      const hi = maxP + pad;
+      const topPad = 24;
+      const botPad = 24;
+      const plotH = cssH - topPad - botPad;
+
+      const yFor = p => topPad + ((hi - p) / Math.max(0.01, hi - lo)) * plotH;
+
+      // Subtle shaded profit/risk zones
+      const yEntry = yFor(ltp);
+      const ySl = yFor(plan.sl);
+      const yT2 = yFor(plan.t2);
+
+      ctx.fillStyle = "rgba(16, 185, 129, 0.10)";
+      ctx.fillRect(145, Math.min(yEntry, yT2), cssW - 160, Math.abs(yT2 - yEntry));
+
+      ctx.fillStyle = "rgba(239, 68, 68, 0.10)";
+      ctx.fillRect(145, Math.min(yEntry, ySl), cssW - 160, Math.abs(ySl - yEntry));
+
+      // Draw levels in exact price order with collision spacing on labels
+      const placed = levels
+        .map(lvl => ({ ...lvl, y: yFor(lvl.val) }))
+        .sort((a, b) => a.y - b.y);
+
+      for (let i = 1; i < placed.length; i++) {
+        if (placed[i].y - placed[i - 1].y < 24) {
+          placed[i].y = placed[i - 1].y + 24;
+        }
+      }
+
+      placed.forEach(lvl => {
+        ctx.save();
+        ctx.strokeStyle = lvl.color;
+        ctx.lineWidth = lvl.tag.startsWith("ENTRY") ? 2.4 : 1.6;
+        ctx.setLineDash(lvl.dash);
+        ctx.beginPath();
+        ctx.moveTo(142, lvl.y);
+        ctx.lineTo(cssW - 14, lvl.y);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = lvl.color;
+        ctx.font = "600 11px system-ui, sans-serif";
+        ctx.fillText(`${lvl.tag}: ₹${lvl.val.toFixed(2)}`, 10, lvl.y + 4);
       });
     }
 
-    function openStock(symbol) {
+    function openStock(symbol, forcedSide) {
       const s = (DATA.stocks || []).find(x => x.symbol === symbol);
       const intra = (INTRA_DATA.stocks || []).find(x => x.symbol === symbol);
       if (!s && !intra) return;
-      const sw = s?.swing || {};
-      const plans = s?.swingPlans || {};
-      const isShort = MARKET_MODE === "INTRADAY" ? intra?.bias === "SHORT_INTRADAY" : sw.side === "SHORT_SWING";
-      const ltp = MARKET_MODE === "INTRADAY" && intra ? intra.ltp : s.ltp;
-      const sl = MARKET_MODE === "INTRADAY" && intra ? intra.sl : sw.stopLoss;
-      const t1 = MARKET_MODE === "INTRADAY" && intra ? intra.target1 : sw.target1;
-      const t2 = MARKET_MODE === "INTRADAY" && intra ? intra.target2 : sw.target2;
+
+      activeModalSymbol = symbol;
+      const defaultIsShort = MARKET_MODE === "INTRADAY"
+        ? intra?.bias === "SHORT_INTRADAY"
+        : s?.swing?.side === "SHORT_SWING";
+      activeModalSide = forcedSide || (defaultIsShort ? "SELL" : "BUY");
+      const isShort = activeModalSide === "SELL";
+
+      const ltp = Number((MARKET_MODE === "INTRADAY" && intra ? intra.ltp : s?.ltp) || 0);
+      const atrPct = Number(s?.atrPct || 2.5);
+      const rawBull = s?.swingPlans?.bull || s?.swing || {};
+      const rawBear = s?.swingPlans?.bear || s?.swing || {};
+      const bullPlan = normalizePlan(ltp, rawBull, atrPct, false);
+      const bearPlan = normalizePlan(ltp, rawBear, atrPct, true);
+
+      const activePlan = MARKET_MODE === "INTRADAY" && intra
+        ? normalizePlan(ltp, intra, atrPct, isShort)
+        : (isShort ? bearPlan : bullPlan);
+
+      const refPrice = MARKET_MODE === "INTRADAY" && intra ? Number(intra.vwap) : Number(s?.aboveEma20 ? ltp : NaN);
 
       document.getElementById("modalContent").innerHTML = `
         <div class="modal-head">
           <div>
             <div style="font-size:18px;font-weight:800">${symbol} <span style="font-size:13px" class="${isShort ? "neg" : "pos"}">₹${fmt(ltp)}</span></div>
-            <div style="font-size:12px;color:var(--muted)">Snapshot levels (GitHub Pages) • ${sw.tag || intra?.bias || ""}</div>
+            <div style="font-size:12px;color:var(--muted)">${isShort ? "SELL / SHORT Ladder (T2 < T1 < LTP < SL)" : "BUY / LONG Ladder (SL < LTP < T1 < T2)"}</div>
           </div>
-          <button class="close-btn" onclick="closeModal()">✕</button>
+          <div class="side-toggle">
+            <button class="btn-sm ${!isShort ? "primary" : ""}" onclick="openStock('${symbol}', 'BUY')">BUY</button>
+            <button class="btn-sm ${isShort ? "warn" : ""}" onclick="openStock('${symbol}', 'SELL')">SELL</button>
+            <button class="close-btn" onclick="closeModal()">✕</button>
+          </div>
         </div>
         <div class="grid-metrics">
-          <div class="metric"><div class="metric-label">Bull Swing Plan</div><div class="metric-val">Score ${fmt(plans.bull?.score)} • SL ₹${fmt(plans.bull?.stopLoss)} • T1 ₹${fmt(plans.bull?.target1)}</div></div>
-          <div class="metric"><div class="metric-label">Short Swing Plan</div><div class="metric-val">Score ${fmt(plans.bear?.score)} • SL ₹${fmt(plans.bear?.stopLoss)} • T1 ₹${fmt(plans.bear?.target1)}</div></div>
+          <div class="metric"><div class="metric-label">BUY Plan (Swing)</div><div class="metric-val">SL ₹${bullPlan.sl} • T1 ₹${bullPlan.t1} • T2 ₹${bullPlan.t2}</div></div>
+          <div class="metric"><div class="metric-label">SELL Plan (Swing)</div><div class="metric-val">SL ₹${bearPlan.sl} • T1 ₹${bearPlan.t1} • T2 ₹${bearPlan.t2}</div></div>
           <div class="metric"><div class="metric-label">ML 5d / News</div><div class="metric-val">${s?.ml?.probUp5d != null ? (s.ml.probUp5d * 100).toFixed(1) + "%" : "—"} • ${s?.news?.label || "Neutral"}</div></div>
         </div>
-        <div class="tv-wrap">
-          <canvas id="levelCanvas" width="820" height="190" style="width:100%;display:block;"></canvas>
-          <iframe src="https://s.tradingview.com/widgetembed/?symbol=NSE%3A${encodeURIComponent(symbol)}&interval=D&theme=dark&style=1&locale=en&hide_side_toolbar=1&allow_symbol_change=0" style="width:100%;height:260px;border:none;display:block;"></iframe>
+        <div class="chart-box">
+          <canvas id="levelCanvas" style="width:100%;height:230px;display:block;"></canvas>
+          <div class="chart-actions">
+            <span style="font-size:11px;color:var(--muted)">Risk-Reward (1:R): ${activePlan.rr1}R • Live TradingView embeds are blocked on many mobile WebViews</span>
+            <a class="tv-link" href="https://www.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(symbol)}" target="_blank" rel="noopener">Open ${symbol} on TradingView ↗</a>
+          </div>
         </div>
-        <a class="tv-link" href="https://www.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(symbol)}" target="_blank" rel="noopener">Open ${symbol} on TradingView ↗</a>
       `;
       document.getElementById("modalBg").classList.add("open");
-      drawLevelCanvas("levelCanvas", Number(ltp), Number(sl), Number(t1), Number(t2), Boolean(isShort));
+      requestAnimationFrame(() => drawLadderChart("levelCanvas", ltp, activePlan, isShort, refPrice));
     }
 
     function closeModal() {
