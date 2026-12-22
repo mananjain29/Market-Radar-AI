@@ -24,11 +24,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: main
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: "pip"
@@ -61,7 +61,12 @@ jobs:
           fi
 
           test -s docs/intraday_watchlist.json
-          ls -lh docs/market_data.json docs/intraday_watchlist.json docs/fundamentals_cache.json
+          head -c 300 docs/intraday_watchlist.json && echo ""
+          if grep -q "Pending first 5m scan" docs/intraday_watchlist.json; then
+            echo "ERROR: docs/intraday_watchlist.json was NOT overwritten!"
+            exit 1
+          fi
+          ls -lh docs/
 
       - name: Commit and push radar JSONs
         run: |
