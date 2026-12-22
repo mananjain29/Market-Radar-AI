@@ -8,12 +8,10 @@ on:
         required: false
         default: "all"
   schedule:
-    # Weekday 5m intraday watchlist scans (UTC -> IST: 03:45=09:15, 05:30=11:00, 07:30=13:00, 09:45=15:15)
     - cron: "45 3 * * 1-5"
     - cron: "30 5 * * 1-5"
     - cron: "30 7 * * 1-5"
     - cron: "45 9 * * 1-5"
-    # Daily A-Z swing + fundamentals cache refresh (~16:30 IST / 11:00 UTC)
     - cron: "0 11 * * 1-5"
 
 permissions:
@@ -23,8 +21,12 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
@@ -32,23 +34,48 @@ jobs:
           cache: "pip"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          else
+            pip install numpy pandas scikit-learn yfinance
+          fi
 
       - name: Run NSE scanner
         env:
           SCAN_MODE: ${{ github.event.inputs.mode || 'all' }}
+          EVENT_NAME: ${{ github.event_name }}
+          CRON_EXPR: ${{ github.event.schedule }}
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "0 11 * * 1-5" ]; then
-            python scanner.py --mode swing --fundamentals-refresh 150
-          elif [ "${{ github.event_name }}" = "schedule" ]; then
-            python scanner.py --mode intraday --intraday-limit 40
-          else
-            python scanner.py --mode "${SCAN_MODE}" --fundamentals-refresh 120 --intraday-limit 40
+          SCRIPT_PATH="scanner.py"
+          if [ ! -f "$SCRIPT_PATH" ] && [ -f "scripts/scanner.py" ]; then
+            SCRIPT_PATH="scripts/scanner.py"
           fi
 
-      - name: Commit updated market JSONs
+          if [ "$EVENT_NAME" = "schedule" ] && [ "$CRON_EXPR" = "0 11 * * 1-5" ]; then
+            python "$SCRIPT_PATH" --mode all --fundamentals-refresh 150 --intraday-limit 40
+          elif [ "$EVENT_NAME" = "schedule" ]; then
+            python "$SCRIPT_PATH" --mode intraday --intraday-limit 40
+          else
+            python "$SCRIPT_PATH" --mode "$SCAN_MODE" --fundamentals-refresh 120 --intraday-limit 40
+          fi
+
+          test -s docs/intraday_watchlist.json
+          ls -lh docs/market_data.json docs/intraday_watchlist.json docs/fundamentals_cache.json
+
+      - name: Commit and push radar JSONs
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f docs/market_data.json docs/intraday_watchlist.json docs/fundamentals_cache.json || true
-          git diff --staged --quiet || (git commit -m "chore: update NSE swing/intraday radar data" && git push)
+          git add -f docs/market_data.json docs/intraday_watchlist.json
+          if [ -f docs/fundamentals_cache.json ]; then
+            git add -f docs/fundamentals_cache.json
+          fi
+          if git diff --staged --quiet; then
+            echo "No JSON changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: update NSE swing and intraday radar JSONs"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
