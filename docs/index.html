@@ -43,6 +43,7 @@
     .active-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: 11.5px; color: #93c5fd; }
     .pill { background: rgba(59, 130, 246, 0.18); border: 1px solid rgba(59, 130, 246, 0.45); color: #bfdbfe; padding: 2px 8px; border-radius: 999px; cursor: pointer; }
     .section-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin: 12px 0 8px; letter-spacing: 0.5px; }
+    .notice { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); color: #fde68a; border-radius: 10px; padding: 8px 10px; font-size: 11.5px; margin-bottom: 10px; }
     .stock-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 9px; cursor: pointer; }
     .stock-card:hover { border-color: var(--blue); }
     .stock-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -169,8 +170,6 @@
     let selectedIds = new Set(["all"]);
     let activeCat = "All";
     let limit = 60;
-    let activeModalSymbol = null;
-    let activeModalSide = "BUY";
 
     const fmt = (v, s = "") => (v === null || v === undefined || v === "" || Number.isNaN(Number(v)) ? "—" : `${v}${s}`);
     const r2 = n => Math.round(n * 100) / 100;
@@ -268,7 +267,7 @@
       const patTags = (s.patterns || []).map(p => `<span class="tag ${BEAR_PATS.includes(p) ? "warn" : "pattern"}">${p}</span>`).join("");
       return `<div class="stock-card" onclick="openStock('${s.symbol}')">
         <div class="stock-top">
-          <div><div class="sym">${s.symbol}</div><div class="sec-sub">${s.sector || "Other"} • ${isShort ? "SELL / SHORT" : "BUY / LONG"}</div></div>
+          <div><div class="sym">${s.symbol}</div><div class="sec-sub">${s.sector || "Other"} • Bar ${s.asOfDate || "—"} • ${isShort ? "SELL" : "BUY"}</div></div>
           <div class="price-box"><div class="ltp">₹${fmt(s.ltp)}</div><div class="chg ${chg >= 0 ? "pos" : "neg"}">${chg >= 0 ? "+" : ""}${chg}%</div></div>
         </div>
         <div class="kv-strip">
@@ -321,18 +320,22 @@
 
     function renderIntraday() {
       const rows = INTRA_DATA.stocks || [];
-      const head = `<div class="section-title">Intraday (${INTRA_DATA.timeframe || "5m"}) • ${rows.length} rows • ${INTRA_DATA.updatedAt || ""}</div>`;
+      const tf = INTRA_DATA.timeframe || "5m";
+      const notice = tf === "1d-fallback"
+        ? `<div class="notice">5m/15m candles were empty in the last scan, so levels are derived from the latest 1D bar (${rows[0]?.asOfDate || "snapshot"}).</div>`
+        : "";
+      const head = `<div class="section-title">Intraday (${tf}) • ${rows.length} rows • ${INTRA_DATA.updatedAt || ""}</div>`;
       if (!rows.length) {
-        document.getElementById("intraArea").innerHTML = head + `<div class="empty">No intraday_watchlist.json rows yet.</div>`;
+        document.getElementById("intraArea").innerHTML = head + notice + `<div class="empty">No intraday_watchlist.json rows yet.</div>`;
         return;
       }
-      document.getElementById("intraArea").innerHTML = head + rows.map(r => {
+      document.getElementById("intraArea").innerHTML = head + notice + rows.map(r => {
         const isShort = r.bias === "SHORT_INTRADAY";
         const plan = normalizePlan(r.ltp, r, 2.2, isShort);
         const cls = r.bias === "LONG_INTRADAY" ? "pos" : (isShort ? "neg" : "");
         return `<div class="stock-card" onclick="openStock('${r.symbol}')">
           <div class="stock-top">
-            <div><div class="sym">${r.symbol}</div><div class="sec-sub">VWAP ₹${fmt(r.vwap)} • RSI ${fmt(r.rsi5m)} • ${r.timeframe || "5m"}</div></div>
+            <div><div class="sym">${r.symbol}</div><div class="sec-sub">VWAP ₹${fmt(r.vwap)} • RSI ${fmt(r.rsi5m)} • ${r.asOfDate || tf}</div></div>
             <div class="price-box"><div class="ltp">₹${fmt(r.ltp)}</div><div class="chg ${cls}">${r.bias}</div></div>
           </div>
           <div class="tags">
@@ -383,29 +386,20 @@
       const topPad = 24;
       const botPad = 24;
       const plotH = cssH - topPad - botPad;
-
       const yFor = p => topPad + ((hi - p) / Math.max(0.01, hi - lo)) * plotH;
 
-      // Subtle shaded profit/risk zones
       const yEntry = yFor(ltp);
       const ySl = yFor(plan.sl);
       const yT2 = yFor(plan.t2);
 
       ctx.fillStyle = "rgba(16, 185, 129, 0.10)";
       ctx.fillRect(145, Math.min(yEntry, yT2), cssW - 160, Math.abs(yT2 - yEntry));
-
       ctx.fillStyle = "rgba(239, 68, 68, 0.10)";
       ctx.fillRect(145, Math.min(yEntry, ySl), cssW - 160, Math.abs(ySl - yEntry));
 
-      // Draw levels in exact price order with collision spacing on labels
-      const placed = levels
-        .map(lvl => ({ ...lvl, y: yFor(lvl.val) }))
-        .sort((a, b) => a.y - b.y);
-
+      const placed = levels.map(lvl => ({ ...lvl, y: yFor(lvl.val) })).sort((a, b) => a.y - b.y);
       for (let i = 1; i < placed.length; i++) {
-        if (placed[i].y - placed[i - 1].y < 24) {
-          placed[i].y = placed[i - 1].y + 24;
-        }
+        if (placed[i].y - placed[i - 1].y < 24) placed[i].y = placed[i - 1].y + 24;
       }
 
       placed.forEach(lvl => {
@@ -418,7 +412,6 @@
         ctx.lineTo(cssW - 14, lvl.y);
         ctx.stroke();
         ctx.restore();
-
         ctx.fillStyle = lvl.color;
         ctx.font = "600 11px system-ui, sans-serif";
         ctx.fillText(`${lvl.tag}: ₹${lvl.val.toFixed(2)}`, 10, lvl.y + 4);
@@ -430,31 +423,24 @@
       const intra = (INTRA_DATA.stocks || []).find(x => x.symbol === symbol);
       if (!s && !intra) return;
 
-      activeModalSymbol = symbol;
-      const defaultIsShort = MARKET_MODE === "INTRADAY"
-        ? intra?.bias === "SHORT_INTRADAY"
-        : s?.swing?.side === "SHORT_SWING";
-      activeModalSide = forcedSide || (defaultIsShort ? "SELL" : "BUY");
-      const isShort = activeModalSide === "SELL";
+      const defaultIsShort = MARKET_MODE === "INTRADAY" ? intra?.bias === "SHORT_INTRADAY" : s?.swing?.side === "SHORT_SWING";
+      const side = forcedSide || (defaultIsShort ? "SELL" : "BUY");
+      const isShort = side === "SELL";
 
       const ltp = Number((MARKET_MODE === "INTRADAY" && intra ? intra.ltp : s?.ltp) || 0);
       const atrPct = Number(s?.atrPct || 2.5);
-      const rawBull = s?.swingPlans?.bull || s?.swing || {};
-      const rawBear = s?.swingPlans?.bear || s?.swing || {};
-      const bullPlan = normalizePlan(ltp, rawBull, atrPct, false);
-      const bearPlan = normalizePlan(ltp, rawBear, atrPct, true);
-
+      const bullPlan = normalizePlan(ltp, s?.swingPlans?.bull || s?.swing || {}, atrPct, false);
+      const bearPlan = normalizePlan(ltp, s?.swingPlans?.bear || s?.swing || {}, atrPct, true);
       const activePlan = MARKET_MODE === "INTRADAY" && intra
         ? normalizePlan(ltp, intra, atrPct, isShort)
         : (isShort ? bearPlan : bullPlan);
-
-      const refPrice = MARKET_MODE === "INTRADAY" && intra ? Number(intra.vwap) : Number(s?.aboveEma20 ? ltp : NaN);
+      const refPrice = MARKET_MODE === "INTRADAY" && intra ? Number(intra.vwap) : NaN;
 
       document.getElementById("modalContent").innerHTML = `
         <div class="modal-head">
           <div>
             <div style="font-size:18px;font-weight:800">${symbol} <span style="font-size:13px" class="${isShort ? "neg" : "pos"}">₹${fmt(ltp)}</span></div>
-            <div style="font-size:12px;color:var(--muted)">${isShort ? "SELL / SHORT Ladder (T2 < T1 < LTP < SL)" : "BUY / LONG Ladder (SL < LTP < T1 < T2)"}</div>
+            <div style="font-size:12px;color:var(--muted)">Bar ${s?.asOfDate || intra?.asOfDate || "—"} • ${isShort ? "SELL (T2 < T1 < LTP < SL)" : "BUY (SL < LTP < T1 < T2)"}</div>
           </div>
           <div class="side-toggle">
             <button class="btn-sm ${!isShort ? "primary" : ""}" onclick="openStock('${symbol}', 'BUY')">BUY</button>
@@ -470,7 +456,7 @@
         <div class="chart-box">
           <canvas id="levelCanvas" style="width:100%;height:230px;display:block;"></canvas>
           <div class="chart-actions">
-            <span style="font-size:11px;color:var(--muted)">Risk-Reward (1:R): ${activePlan.rr1}R • Live TradingView embeds are blocked on many mobile WebViews</span>
+            <span style="font-size:11px;color:var(--muted)">Risk-Reward (1:R): ${activePlan.rr1}R • Latest bar: ${s?.asOfDate || intra?.asOfDate || "—"}</span>
             <a class="tv-link" href="https://www.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(symbol)}" target="_blank" rel="noopener">Open ${symbol} on TradingView ↗</a>
           </div>
         </div>
@@ -500,12 +486,12 @@
           fetchJsonFresh("./market_data.json").catch(() => null),
           fetchJsonFresh("./intraday_watchlist.json").catch(() => null),
         ]);
-        if (d1) {
-          DATA = d1;
-          document.getElementById("metaInfo").innerHTML =
-            `<b>${DATA.totalScanned || (DATA.stocks || []).length}</b> NSE • Fresh Read<br>${DATA.updatedAt || ""}`;
-        }
+        if (d1) DATA = d1;
         if (d2) INTRA_DATA = d2;
+        const barDate = (DATA.stocks && DATA.stocks[0] && DATA.stocks[0].asOfDate) || "—";
+        const tf = INTRA_DATA.timeframe || "5m";
+        document.getElementById("metaInfo").innerHTML =
+          `<b>${DATA.totalScanned || (DATA.stocks || []).length}</b> NSE • Bar ${barDate} • ${tf}<br>${DATA.updatedAt || ""}`;
         if (MARKET_MODE === "INTRADAY") renderIntraday();
         else render();
       } finally {
@@ -515,10 +501,7 @@
 
     async function triggerCloudScan() {
       const token = getGhToken();
-      if (!token) {
-        setGhToken();
-        return;
-      }
+      if (!token) { setGhToken(); return; }
       const btn = document.getElementById("runScanBtn");
       const mode = MARKET_MODE === "INTRADAY" ? "intraday" : "all";
       btn.textContent = "⏳ Queuing...";
@@ -535,11 +518,8 @@
             body: JSON.stringify({ ref: "main", inputs: { mode } }),
           }
         );
-        if (res.status === 204) {
-          alert(`Queued ${mode} scan on GitHub Actions. Wait ~1–3 min, then tap 🔄 Refresh.`);
-        } else {
-          alert(`Trigger failed (HTTP ${res.status}). Check PAT permissions.`);
-        }
+        if (res.status === 204) alert(`Queued ${mode} scan on GitHub Actions. Wait ~1–3 min, then tap 🔄 Refresh.`);
+        else alert(`Trigger failed (HTTP ${res.status}). Check PAT permissions.`);
       } catch (err) {
         alert(`Network error: ${err.message}`);
       } finally {
