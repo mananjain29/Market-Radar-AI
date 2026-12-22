@@ -1,12 +1,20 @@
-name: NSE A-Z Market Radar Scan
+name: NSE Market Radar Scan
 
 on:
-  schedule:
-    - cron: "5 4 * * 1-5"    # 9:35 AM IST
-    - cron: "0 6 * * 1-5"    # 11:30 AM IST
-    - cron: "0 8 * * 1-5"    # 1:30 PM IST
-    - cron: "30 10 * * 1-5"  # 4:00 PM IST
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "all | swing | intraday"
+        required: false
+        default: "all"
+  schedule:
+    # Weekday 5m intraday watchlist scans (UTC -> IST: 03:45=09:15, 05:30=11:00, 07:30=13:00, 09:45=15:15)
+    - cron: "45 3 * * 1-5"
+    - cron: "30 5 * * 1-5"
+    - cron: "30 7 * * 1-5"
+    - cron: "45 9 * * 1-5"
+    # Daily A-Z swing + fundamentals cache refresh (~16:30 IST / 11:00 UTC)
+    - cron: "0 11 * * 1-5"
 
 permissions:
   contents: write
@@ -14,25 +22,33 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
 
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run A-Z Scanner
-        run: python scanner.py
-
-      - name: Commit updated market data
+      - name: Run NSE scanner
+        env:
+          SCAN_MODE: ${{ github.event.inputs.mode || 'all' }}
         run: |
-          git config user.name "MarketRadarBot"
-          git config user.email "bot@users.noreply.github.com"
-          git add docs/market_data.json docs/fundamentals_cache.json
-          git diff --staged --quiet || git commit -m "Update NSE A-Z market scan"
-          git push
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "0 11 * * 1-5" ]; then
+            python scanner.py --mode swing --fundamentals-refresh 150
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            python scanner.py --mode intraday --intraday-limit 40
+          else
+            python scanner.py --mode "${SCAN_MODE}" --fundamentals-refresh 120 --intraday-limit 40
+          fi
+
+      - name: Commit updated market JSONs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f docs/market_data.json docs/intraday_watchlist.json docs/fundamentals_cache.json || true
+          git diff --staged --quiet || (git commit -m "chore: update NSE swing/intraday radar data" && git push)
