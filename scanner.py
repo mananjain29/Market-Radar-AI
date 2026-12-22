@@ -1,6 +1,8 @@
 """
 NSE A-Z Market Radar AI Scanner (Complete)
 - Root/scripts-safe docs/ resolution
+- Daily 1y batch + 5d refresh pass so latest NSE session bars aren't missed
+- asOfDate stamped on every swing row
 - All 20 candlestick patterns (10 bullish + 10 bearish)
 - Leakage-free HistGradientBoostingClassifier 5d probability
 - Google News RSS sentiment for top/watchlist stocks
@@ -313,6 +315,21 @@ def backfill_fundamentals(symbols: list[str], cache: dict[str, dict[str, Any]], 
     return cache
 
 
+def _extract_ticker_df(df: pd.DataFrame, tk: str) -> pd.DataFrame | None:
+    if df is None or df.empty:
+        return None
+    multi = isinstance(df.columns, pd.MultiIndex)
+    if not multi:
+        return df
+    lvl0 = set(df.columns.get_level_values(0))
+    lvl1 = set(df.columns.get_level_values(1))
+    if tk in lvl0:
+        return df[tk]
+    if tk in lvl1:
+        return df.xs(tk, level=1, axis=1)
+    return None
+
+
 def download_daily_batches(symbols: list[str], chunk_size: int = 250) -> dict[str, pd.DataFrame]:
     frames: dict[str, pd.DataFrame] = {}
     for idx in range(0, len(symbols), chunk_size):
@@ -325,22 +342,40 @@ def download_daily_batches(symbols: list[str], chunk_size: int = 250) -> dict[st
             )
         except Exception:
             continue
-        if df is None or df.empty:
-            continue
-        multi = isinstance(df.columns, pd.MultiIndex)
         for sym in chunk:
-            tk = f"{sym}.NS"
-            try:
-                if multi:
-                    lvl0 = set(df.columns.get_level_values(0))
-                    lvl1 = set(df.columns.get_level_values(1))
-                    sub = df[tk] if tk in lvl0 else (df.xs(tk, level=1, axis=1) if tk in lvl1 else None)
-                else:
-                    sub = df
-                if sub is not None and not sub.empty:
-                    frames[sym] = sub
-            except Exception:
+            sub = _extract_ticker_df(df, f"{sym}.NS")
+            if sub is not None and not sub.empty:
+                frames[sym] = sub
+    return frames
+
+
+def refresh_latest_daily_bars(symbols: list[str], frames: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
+    targets = [s for s in symbols if s not in frames or len(frames[s]) < 2]
+    if not targets:
+        targets = symbols[:80]
+    for idx in range(0, len(targets), 40):
+        chunk = targets[idx : idx + 40]
+        tickers = [f"{s}.NS" for s in chunk]
+        try:
+            recent = yf.download(
+                tickers=tickers, period="5d", interval="1d",
+                group_by="ticker", auto_adjust=True, threads=False, progress=False, timeout=15,
+            )
+        except Exception:
+            continue
+        for sym in chunk:
+            sub = _extract_ticker_df(recent, f"{sym}.NS")
+            if sub is None or sub.empty:
                 continue
+            sub = sub.dropna(subset=["Open", "High", "Low", "Close"])
+            if sub.empty:
+                continue
+            if sym in frames and not frames[sym].empty:
+                combined = pd.concat([frames[sym], sub])
+                combined = combined[~combined.index.duplicated(keep="last")].sort_index()
+                frames[sym] = combined
+            else:
+                frames[sym] = sub
     return frames
 
 
@@ -415,22 +450,10 @@ def scan_intraday_candidates(
             except Exception as exc:
                 print(f"[INTRADAY {interval}] batch error: {exc}")
                 continue
-            if df_all is None or df_all.empty:
-                continue
-            multi = isinstance(df_all.columns, pd.MultiIndex)
             for sym in chunk:
-                tk = f"{sym}.NS"
-                try:
-                    if multi:
-                        lvl0 = set(df_all.columns.get_level_values(0))
-                        lvl1 = set(df_all.columns.get_level_values(1))
-                        sub = df_all[tk] if tk in lvl0 else (df_all.xs(tk, level=1, axis=1) if tk in lvl1 else None)
-                    else:
-                        sub = df_all
-                    if sub is not None and not sub.empty:
-                        frames[sym] = sub
-                except Exception:
-                    continue
+                sub = _extract_ticker_df(df_all, f"{sym}.NS")
+                if sub is not None and not sub.empty:
+                    frames[sym] = sub
 
         rows: list[dict[str, Any]] = []
         for sym in symbols:
@@ -457,6 +480,7 @@ def scan_intraday_candidates(
                 sl, t1, t2, _ = directional_levels(ltp, atr_iv, is_short=is_short)
                 rows.append({
                     "symbol": sym, "mode": "INTRADAY", "timeframe": interval,
+                    "asOfDate": str(sub.index[-1])[:10],
                     "ltp": round(ltp, 2), "vwap": round(vwap, 2), "aboveVwap": bool(ltp >= vwap),
                     "rsi5m": round(rsi_iv, 1), "volBurst": round(vol_burst, 2), "bias": bias,
                     "sl": sl, "target1": t1, "target2": t2,
@@ -480,6 +504,7 @@ def scan_intraday_candidates(
         sl, t1, t2, _ = directional_levels(ltp, atr_est, is_short=(bias == "SHORT_INTRADAY"))
         fallback_rows.append({
             "symbol": s["symbol"], "mode": "INTRADAY", "timeframe": "1d-fallback",
+            "asOfDate": s.get("asOfDate"),
             "ltp": round(ltp, 2), "vwap": round(ltp, 2), "aboveVwap": bool(s.get("aboveEma20")),
             "rsi5m": round(rsi, 1), "volBurst": float(s.get("volRatio") or 0.0), "bias": bias,
             "sl": sl, "target1": t1, "target2": t2,
@@ -508,6 +533,7 @@ def main() -> None:
         CACHE_PATH.write_text(json.dumps(sanitize_json(cache), indent=2), encoding="utf-8")
 
         frames = download_daily_batches(symbols)
+        frames = refresh_latest_daily_bars(symbols, frames)
         pending_records: list[tuple[str, dict[str, Any], np.ndarray]] = []
 
         for sym in symbols:
@@ -570,7 +596,8 @@ def main() -> None:
             bear_sl, bear_t1, bear_t2, bear_rr1 = directional_levels(ltp, atr, is_short=True)
 
             row = {
-                "symbol": sym, "ltp": round(ltp, 2), "chgPct": round(chg_pct, 2),
+                "symbol": sym, "asOfDate": str(clean_df.index[-1])[:10],
+                "ltp": round(ltp, 2), "chgPct": round(chg_pct, 2),
                 "volRatio": round(vol_ratio, 2), "rsi": round(rsi, 1), "atrPct": round(atr_pct, 2),
                 "aboveEma20": above_20, "aboveEma50": above_50, "aboveEma200": above_200,
                 "high52w": round(high_52w, 2), "low52w": round(low_52w, 2),
