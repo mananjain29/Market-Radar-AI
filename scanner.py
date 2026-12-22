@@ -1,10 +1,11 @@
 """
-NSE A-Z Market Radar AI Scanner (Complete: 20 Patterns + News + ML + Swing/Intraday Split)
-Works whether placed at repo root (scanner.py) or inside scripts/scanner.py.
-Outputs:
-  - docs/market_data.json        (full A-Z scan + 20 patterns + ML swing forecast)
-  - docs/fundamentals_cache.json (cached fundamentals)
-  - docs/intraday_watchlist.json (5m/15m VWAP candidates + 1d fallback rows)
+NSE A-Z Market Radar AI Scanner (Complete)
+- Root/scripts-safe docs/ resolution
+- All 20 candlestick patterns (10 bullish + 10 bearish)
+- Leakage-free HistGradientBoostingClassifier 5d probability
+- Google News RSS sentiment for top/watchlist stocks
+- Directional Bullish & Bearish Swing plans (swing + swingPlans)
+- Directional Intraday VWAP/ATR plans (5m -> 15m -> 1d-fallback)
 """
 
 from __future__ import annotations
@@ -99,8 +100,9 @@ def compute_rsi_series(close: pd.Series, period: int = 14) -> pd.Series:
     delta = close.diff()
     gain = delta.clip(lower=0.0)
     loss = -delta.clip(upper=0.0)
-    avg_gain = gain.ewm(alpha=1 / period, min_periods=min(period, max(1, len(close))), adjust=False).mean()
-    avg_loss = loss.ewm(alpha=1 / period, min_periods=min(period, max(1, len(close))), adjust=False).mean()
+    min_p = min(period, max(1, len(close)))
+    avg_gain = gain.ewm(alpha=1 / period, min_periods=min_p, adjust=False).mean()
+    avg_loss = loss.ewm(alpha=1 / period, min_periods=min_p, adjust=False).mean()
     rs = avg_gain / avg_loss.replace(0.0, np.nan)
     return (100.0 - (100.0 / (1.0 + rs))).fillna(50.0)
 
@@ -112,6 +114,22 @@ def compute_atr_series(high: pd.Series, low: pd.Series, close: pd.Series, period
         axis=1,
     ).max(axis=1)
     return tr.rolling(max(2, period), min_periods=2).mean().bfill()
+
+
+def directional_levels(ltp: float, atr: float, is_short: bool) -> tuple[float, float, float, float]:
+    atr_safe = max(0.01, float(atr))
+    ltp_safe = max(0.01, float(ltp))
+    if is_short:
+        sl = round(ltp_safe + 1.5 * atr_safe, 2)
+        t1 = round(max(0.01, ltp_safe - 2.2 * atr_safe), 2)
+        t2 = round(max(0.01, ltp_safe - 3.8 * atr_safe), 2)
+        rr1 = round((ltp_safe - t1) / max(0.01, sl - ltp_safe), 1)
+    else:
+        sl = round(max(0.01, ltp_safe - 1.5 * atr_safe), 2)
+        t1 = round(ltp_safe + 2.2 * atr_safe, 2)
+        t2 = round(ltp_safe + 3.8 * atr_safe, 2)
+        rr1 = round((t1 - ltp_safe) / max(0.01, ltp_safe - sl), 1)
+    return sl, t1, t2, rr1
 
 
 def detect_all_20_patterns_at(
@@ -435,13 +453,13 @@ def scan_intraday_candidates(
                 vol_burst = (float(vol.iloc[-1]) / vol_avg) if vol_avg > 0 else 0.0
                 atr_iv = float(compute_atr_series(high, low, close, period=min(10, max(2, len(sub) - 1))).iloc[-1])
                 bias = "LONG_INTRADAY" if (ltp >= vwap and rsi_iv >= 52) else ("SHORT_INTRADAY" if ltp < vwap else "WAIT")
+                is_short = bias == "SHORT_INTRADAY"
+                sl, t1, t2, _ = directional_levels(ltp, atr_iv, is_short=is_short)
                 rows.append({
                     "symbol": sym, "mode": "INTRADAY", "timeframe": interval,
                     "ltp": round(ltp, 2), "vwap": round(vwap, 2), "aboveVwap": bool(ltp >= vwap),
                     "rsi5m": round(rsi_iv, 1), "volBurst": round(vol_burst, 2), "bias": bias,
-                    "sl": round(max(0.01, ltp - 1.2 * atr_iv), 2),
-                    "target1": round(ltp + 1.8 * atr_iv, 2),
-                    "target2": round(ltp + 3.0 * atr_iv, 2),
+                    "sl": sl, "target1": t1, "target2": t2,
                 })
             except Exception as exc:
                 print(f"[INTRADAY {interval}] calc error {sym}: {exc}")
@@ -451,7 +469,6 @@ def scan_intraday_candidates(
             print(f"[INTRADAY] Populated {len(rows)} rows using {interval}")
             return rows, interval
 
-    # Fallback: build intraday watch rows from latest 1D swing snapshot so file is never empty
     fallback_rows: list[dict[str, Any]] = []
     for s in swing_fallback[:batch_size]:
         ltp = float(s.get("ltp") or 0.0)
@@ -460,13 +477,12 @@ def scan_intraday_candidates(
         atr_est = max(0.01, ltp * (float(s.get("atrPct") or 2.5) / 100.0))
         rsi = float(s.get("rsi") or 50.0)
         bias = "LONG_INTRADAY" if (s.get("aboveEma20") and rsi >= 52) else ("SHORT_INTRADAY" if not s.get("aboveEma20") else "WAIT")
+        sl, t1, t2, _ = directional_levels(ltp, atr_est, is_short=(bias == "SHORT_INTRADAY"))
         fallback_rows.append({
             "symbol": s["symbol"], "mode": "INTRADAY", "timeframe": "1d-fallback",
             "ltp": round(ltp, 2), "vwap": round(ltp, 2), "aboveVwap": bool(s.get("aboveEma20")),
             "rsi5m": round(rsi, 1), "volBurst": float(s.get("volRatio") or 0.0), "bias": bias,
-            "sl": round(max(0.01, ltp - 1.2 * atr_est), 2),
-            "target1": round(ltp + 1.8 * atr_est, 2),
-            "target2": round(ltp + 3.0 * atr_est, 2),
+            "sl": sl, "target1": t1, "target2": t2,
         })
     print(f"[INTRADAY] 5m/15m empty; wrote {len(fallback_rows)} 1d-fallback rows")
     return fallback_rows, "1d-fallback"
@@ -532,6 +548,7 @@ def main() -> None:
             bear_cnt = sum(1 for p in patterns if p in BEARISH_20_NAMES)
             meta = cache.get(sym, {})
             pe, growth, roe = meta.get("pe"), meta.get("profitGrowth"), meta.get("roe")
+
             score = min(100, int(
                 (10 if above_200 else 0) + (10 if above_50 else 0) + (8 if above_20 else 0)
                 + (15 if breakout else 0) + (12 if vol_ratio >= 2.0 else (6 if vol_ratio >= 1.5 else 0))
@@ -539,6 +556,19 @@ def main() -> None:
                 + (6 if (growth is not None and growth > 15) else 0)
                 + (7 if (pe is not None and 5 < pe < 45 and (roe is None or roe >= 12)) else 0)
             ))
+            bear_score = min(100, int(
+                (10 if not above_200 else 0) + (10 if not above_50 else 0) + (8 if not above_20 else 0)
+                + (12 if vol_ratio >= 1.8 and chg_pct < 0 else 0)
+                + (14 if bear_cnt > 0 else 0)
+                + (10 if rsi >= 65 or (30 <= rsi <= 48 and chg_pct < 0) else 0)
+                + (10 if dist_52h <= -25 else 0)
+                + (8 if (growth is not None and growth < 0) else 0)
+                + (8 if chg_pct <= -2.5 else 0)
+            ))
+
+            bull_sl, bull_t1, bull_t2, bull_rr1 = directional_levels(ltp, atr, is_short=False)
+            bear_sl, bear_t1, bear_t2, bear_rr1 = directional_levels(ltp, atr, is_short=True)
+
             row = {
                 "symbol": sym, "ltp": round(ltp, 2), "chgPct": round(chg_pct, 2),
                 "volRatio": round(vol_ratio, 2), "rsi": round(rsi, 1), "atrPct": round(atr_pct, 2),
@@ -548,16 +578,17 @@ def main() -> None:
                 "breakout": breakout, "patterns": patterns, "patternBias": bull_cnt - bear_cnt,
                 "sector": meta.get("sector") or "Other", "industry": meta.get("industry") or "Other",
                 "pe": pe, "profitGrowth": growth, "roe": roe, "mcapCr": meta.get("mcapCr"),
-                "score": score, "mode": "SWING",
+                "score": score, "bearScore": bear_score, "mode": "SWING",
                 "news": {"score": 0.0, "label": "Neutral", "headlines": []},
                 "ml": {"probUp5d": None, "signal": "Rule-Only", "model": "None"},
                 "swing": {
-                    "score": score, "tag": "Strong Swing" if score >= 72 else ("Accumulate" if score >= 55 else "Watch"),
-                    "horizon": "5–15 sessions",
-                    "stopLoss": round(max(0.01, ltp - 1.5 * atr), 2),
-                    "target1": round(ltp + 2.2 * atr, 2),
-                    "target2": round(ltp + 3.8 * atr, 2),
-                    "rr1": round((2.2 * atr) / max(0.01, 1.5 * atr), 1),
+                    "side": "LONG_SWING", "score": score, "bullScore": score, "bearScore": bear_score,
+                    "tag": "Watch", "horizon": "5–15 sessions",
+                    "stopLoss": bull_sl, "target1": bull_t1, "target2": bull_t2, "rr1": bull_rr1,
+                },
+                "swingPlans": {
+                    "bull": {"stopLoss": bull_sl, "target1": bull_t1, "target2": bull_t2, "rr1": bull_rr1, "score": score},
+                    "bear": {"stopLoss": bear_sl, "target1": bear_t1, "target2": bear_t2, "rr1": bear_rr1, "score": bear_score},
                 },
             }
             feat = np.array([
@@ -574,7 +605,7 @@ def main() -> None:
                 ml_model = HistGradientBoostingClassifier(max_iter=120, learning_rate=0.06, max_depth=6, random_state=42)
                 ml_model.fit(X_tr, y_tr)
 
-        stocks.sort(key=lambda x: x["score"], reverse=True)
+        stocks.sort(key=lambda x: max(x["score"], x["bearScore"]), reverse=True)
         news_targets = list(dict.fromkeys(DEFAULT_WATCHLIST + [s["symbol"] for s in stocks[: args.news_limit]]))
         news_map: dict[str, dict[str, Any]] = {}
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
@@ -595,14 +626,43 @@ def main() -> None:
             n = news_map.get(s["symbol"], {"score": 0.0, "label": "Neutral", "headlines": []})
             s["news"] = n
             prob = float(probs[idx]) if probs is not None else None
+            ml_prob = prob if prob is not None else 0.5
             ml_sig = "ML Buy" if (prob is not None and prob >= 0.62) else ("ML Caution" if (prob is not None and prob <= 0.38) else ("ML Neutral" if prob is not None else "Rule-Only"))
             s["ml"] = {"probUp5d": round(prob, 3) if prob is not None else None, "signal": ml_sig, "model": "HistGB-5d" if ml_model else "Fallback"}
-            final_swing = max(0, min(100, int(round(
-                s["score"] * 0.65 + ((prob - 0.5) * 30.0 if prob is not None else 0.0)
-                + float(n.get("score") or 0.0) * 10.0 + s["patternBias"] * 2.5
+
+            news_score = float(n.get("score") or 0.0)
+            bull_score = max(0, min(100, int(round(
+                s["score"] * 0.65 + (ml_prob - 0.5) * 30.0 + news_score * 10.0 + s["patternBias"] * 2.5
             ))))
-            s["swing"]["score"] = final_swing
-            s["swing"]["tag"] = "Strong Swing" if (final_swing >= 72 and s["rsi"] <= 78) else ("Accumulate" if final_swing >= 55 else ("Overbought Watch" if s["rsi"] > 78 else "Skip / Weak"))
+            bear_score = max(0, min(100, int(round(
+                s["bearScore"] * 0.65 + (0.5 - ml_prob) * 30.0 - news_score * 10.0 - s["patternBias"] * 2.5
+            ))))
+
+            is_short = (bear_score >= bull_score + 8) and (bear_score >= 55)
+            side = "SHORT_SWING" if is_short else "LONG_SWING"
+            active_score = bear_score if is_short else bull_score
+            plan = s["swingPlans"]["bear"] if is_short else s["swingPlans"]["bull"]
+            plan["score"] = active_score
+
+            if is_short:
+                tag = "Strong Short Swing" if active_score >= 72 else "Breakdown Watch"
+            else:
+                if active_score >= 72 and s["rsi"] <= 78:
+                    tag = "Strong Swing"
+                elif active_score >= 55:
+                    tag = "Accumulate"
+                elif s["rsi"] > 78:
+                    tag = "Overbought Watch"
+                else:
+                    tag = "Skip / Weak"
+
+            s["swingPlans"]["bull"]["score"] = bull_score
+            s["swingPlans"]["bear"]["score"] = bear_score
+            s["swing"] = {
+                "side": side, "score": active_score, "bullScore": bull_score, "bearScore": bear_score,
+                "tag": tag, "horizon": "5–15 sessions",
+                "stopLoss": plan["stopLoss"], "target1": plan["target1"], "target2": plan["target2"], "rr1": plan["rr1"],
+            }
 
         stocks.sort(key=lambda x: (x["swing"]["score"], x["score"]), reverse=True)
         now_ist = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
