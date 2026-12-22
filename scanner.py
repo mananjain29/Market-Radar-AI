@@ -1,9 +1,10 @@
 """
 NSE A-Z Market Radar AI Scanner (Complete: 20 Patterns + News + ML + Swing/Intraday Split)
+Works whether placed at repo root (scanner.py) or inside scripts/scanner.py.
 Outputs:
   - docs/market_data.json        (full A-Z scan + 20 patterns + ML swing forecast)
   - docs/fundamentals_cache.json (cached fundamentals)
-  - docs/intraday_watchlist.json (5m/15m VWAP candidates + guaranteed fallback rows)
+  - docs/intraday_watchlist.json (5m/15m VWAP candidates + 1d fallback rows)
 """
 
 from __future__ import annotations
@@ -31,7 +32,8 @@ try:
 except Exception:
     HAS_SKLEARN = False
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
+_HERE = Path(__file__).resolve().parent
+ROOT_DIR = _HERE if ((_HERE / "docs").exists() or (_HERE / ".git").exists()) else _HERE.parent
 DOCS_DIR = ROOT_DIR / "docs"
 CACHE_PATH = DOCS_DIR / "fundamentals_cache.json"
 OUT_PATH = DOCS_DIR / "market_data.json"
@@ -376,7 +378,11 @@ def build_ml_dataset(
     return np.asarray(X_rows, dtype=float), np.asarray(y_rows, dtype=int)
 
 
-def scan_intraday_candidates(candidates: list[str], swing_fallback: list[dict[str, Any]], batch_size: int = 40) -> tuple[list[dict[str, Any]], str]:
+def scan_intraday_candidates(
+    candidates: list[str],
+    swing_fallback: list[dict[str, Any]],
+    batch_size: int = 40,
+) -> tuple[list[dict[str, Any]], str]:
     symbols = [c.strip().upper().replace(".NS", "") for c in candidates[:batch_size] if c]
     for interval in ("5m", "15m"):
         frames: dict[str, pd.DataFrame] = {}
@@ -475,6 +481,8 @@ def main() -> None:
     args = parser.parse_args()
 
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    print(f"[PATHS] ROOT_DIR={ROOT_DIR} DOCS_DIR={DOCS_DIR}")
+
     symbols = load_symbols()
     cache = load_fundamentals_cache()
     stocks: list[dict[str, Any]] = []
