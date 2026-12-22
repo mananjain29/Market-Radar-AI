@@ -68,6 +68,30 @@ jobs:
           fi
           ls -lh docs/
 
+      - name: Verify max asOfDate in radar JSONs
+        run: |
+          python - <<'PY'
+          import collections, json, pathlib
+
+          for rel in ("docs/market_data.json", "docs/intraday_watchlist.json"):
+              p = pathlib.Path(rel)
+              if not p.exists():
+                  print(f"[DIAG] {rel}: MISSING")
+                  continue
+              data = json.loads(p.read_text(encoding="utf-8"))
+              stocks = data.get("stocks") or []
+              dates = [s.get("asOfDate") for s in stocks if s.get("asOfDate")]
+              counts = dict(sorted(collections.Counter(dates).items(), reverse=True)[:5])
+              max_date = max(dates) if dates else None
+              print(
+                  f"[DIAG] {rel} | updatedAt={data.get('updatedAt')} | "
+                  f"tf={data.get('timeframe')} | total={len(stocks)} | "
+                  f"maxAsOf={max_date} | topDates={counts}"
+              )
+              if not max_date:
+                  raise SystemExit(f"ERROR: No asOfDate values found in {rel}")
+          PY
+
       - name: Commit and push radar JSONs
         run: |
           git config user.name "github-actions[bot]"
