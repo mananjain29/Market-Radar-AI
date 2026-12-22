@@ -1,11 +1,11 @@
 """
-NSE A-Z Market Radar AI Scanner (Complete)
+NSE A-Z Market Radar AI Scanner (Unified Full Stack)
 - Root/scripts-safe docs/ resolution
-- Daily 1y batch + 5d refresh pass so latest NSE session bars aren't missed
-- asOfDate stamped on every swing row
+- Daily 1y batch + explicit start/end 5d refresh pass + asOfDate stamping
 - All 20 candlestick patterns (10 bullish + 10 bearish)
-- Leakage-free HistGradientBoostingClassifier 5d probability
-- Google News RSS sentiment for top/watchlist stocks
+- Technicals: RSI(14), EMA20/50/200, ATR(14), volRatio, 52W range, 20D breakout
+- Fundamentals cache (sector, industry, PE, profitGrowth, ROE, mcapCr) + sectorBoosts
+- ML 5-day probability (HistGradientBoostingClassifier) + Google News RSS sentiment
 - Directional Bullish & Bearish Swing plans (swing + swingPlans)
 - Directional Intraday VWAP/ATR plans (5m -> 15m -> 1d-fallback)
 """
@@ -318,8 +318,7 @@ def backfill_fundamentals(symbols: list[str], cache: dict[str, dict[str, Any]], 
 def _extract_ticker_df(df: pd.DataFrame, tk: str) -> pd.DataFrame | None:
     if df is None or df.empty:
         return None
-    multi = isinstance(df.columns, pd.MultiIndex)
-    if not multi:
+    if not isinstance(df.columns, pd.MultiIndex):
         return df
     lvl0 = set(df.columns.get_level_values(0))
     lvl1 = set(df.columns.get_level_values(1))
@@ -350,15 +349,29 @@ def download_daily_batches(symbols: list[str], chunk_size: int = 250) -> dict[st
 
 
 def refresh_latest_daily_bars(symbols: list[str], frames: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
-    targets = [s for s in symbols if s not in frames or len(frames[s]) < 2]
-    if not targets:
-        targets = symbols[:80]
-    for idx in range(0, len(targets), 40):
-        chunk = targets[idx : idx + 40]
+    latest_dates = [
+        str(df.dropna(subset=["Close"]).index[-1])[:10]
+        for df in frames.values()
+        if df is not None and not df.dropna(subset=["Close"]).empty
+    ]
+    target_date = max(latest_dates) if latest_dates else ""
+    end_dt = (dt.date.today() + dt.timedelta(days=1)).isoformat()
+    start_dt = (dt.date.today() - dt.timedelta(days=7)).isoformat()
+
+    stale_or_missing = [
+        s for s in symbols
+        if s not in frames
+        or frames[s].dropna(subset=["Close"]).empty
+        or str(frames[s].dropna(subset=["Close"]).index[-1])[:10] < target_date
+    ]
+    targets = stale_or_missing if stale_or_missing else symbols[:60]
+
+    for idx in range(0, len(targets), 25):
+        chunk = targets[idx : idx + 25]
         tickers = [f"{s}.NS" for s in chunk]
         try:
             recent = yf.download(
-                tickers=tickers, period="5d", interval="1d",
+                tickers=tickers, start=start_dt, end=end_dt, interval="1d",
                 group_by="ticker", auto_adjust=True, threads=False, progress=False, timeout=15,
             )
         except Exception:
@@ -376,6 +389,8 @@ def refresh_latest_daily_bars(symbols: list[str], frames: dict[str, pd.DataFrame
                 frames[sym] = combined
             else:
                 frames[sym] = sub
+
+    print(f"[DAILY_REFRESH] target_date={target_date} refreshed={len(targets)}")
     return frames
 
 
@@ -431,6 +446,31 @@ def build_ml_dataset(
     return np.asarray(X_rows, dtype=float), np.asarray(y_rows, dtype=int)
 
 
+def compute_sector_boosts(stocks: list[dict[str, Any]], top_n: int = 12) -> list[dict[str, Any]]:
+    buckets: dict[str, list[dict[str, Any]]] = {}
+    for s in stocks:
+        sec = s.get("sector") or "Other"
+        buckets.setdefault(sec, []).append(s)
+
+    boosts: list[dict[str, Any]] = []
+    for sec, rows in buckets.items():
+        if len(rows) < 2:
+            continue
+        avg_chg = round(sum(float(r.get("chgPct") or 0.0) for r in rows) / len(rows), 2)
+        avg_swing = round(sum(float((r.get("swing") or {}).get("score") or 0.0) for r in rows) / len(rows), 1)
+        adv_pct = round(sum(1 for r in rows if float(r.get("chgPct") or 0.0) > 0) / len(rows) * 100.0, 1)
+        boosts.append({
+            "sector": sec,
+            "count": len(rows),
+            "avgChgPct": avg_chg,
+            "avgSwingScore": avg_swing,
+            "advancePct": adv_pct,
+        })
+
+    boosts.sort(key=lambda x: (x["avgSwingScore"], x["avgChgPct"]), reverse=True)
+    return boosts[:top_n]
+
+
 def scan_intraday_candidates(
     candidates: list[str],
     swing_fallback: list[dict[str, Any]],
@@ -461,9 +501,13 @@ def scan_intraday_candidates(
             if sub is None or sub.empty:
                 continue
             try:
-                sub = sub.dropna(subset=["Close", "High", "Low"])
+                sub = sub.dropna(subset=["Open", "High", "Low", "Close"])
                 if len(sub) < 8:
                     continue
+                o = sub["Open"].to_numpy(dtype=float)
+                h_arr = sub["High"].to_numpy(dtype=float)
+                l_arr = sub["Low"].to_numpy(dtype=float)
+                c_arr = sub["Close"].to_numpy(dtype=float)
                 close = sub["Close"].astype(float)
                 high = sub["High"].astype(float)
                 low = sub["Low"].astype(float)
@@ -475,6 +519,7 @@ def scan_intraday_candidates(
                 vol_avg = float(vol.tail(20).mean())
                 vol_burst = (float(vol.iloc[-1]) / vol_avg) if vol_avg > 0 else 0.0
                 atr_iv = float(compute_atr_series(high, low, close, period=min(10, max(2, len(sub) - 1))).iloc[-1])
+                pats = detect_all_20_patterns_at(o, h_arr, l_arr, c_arr, len(sub) - 1)
                 bias = "LONG_INTRADAY" if (ltp >= vwap and rsi_iv >= 52) else ("SHORT_INTRADAY" if ltp < vwap else "WAIT")
                 is_short = bias == "SHORT_INTRADAY"
                 sl, t1, t2, _ = directional_levels(ltp, atr_iv, is_short=is_short)
@@ -482,7 +527,8 @@ def scan_intraday_candidates(
                     "symbol": sym, "mode": "INTRADAY", "timeframe": interval,
                     "asOfDate": str(sub.index[-1])[:10],
                     "ltp": round(ltp, 2), "vwap": round(vwap, 2), "aboveVwap": bool(ltp >= vwap),
-                    "rsi5m": round(rsi_iv, 1), "volBurst": round(vol_burst, 2), "bias": bias,
+                    "rsi5m": round(rsi_iv, 1), "volBurst": round(vol_burst, 2),
+                    "patterns": pats, "bias": bias,
                     "sl": sl, "target1": t1, "target2": t2,
                 })
             except Exception as exc:
@@ -506,7 +552,8 @@ def scan_intraday_candidates(
             "symbol": s["symbol"], "mode": "INTRADAY", "timeframe": "1d-fallback",
             "asOfDate": s.get("asOfDate"),
             "ltp": round(ltp, 2), "vwap": round(ltp, 2), "aboveVwap": bool(s.get("aboveEma20")),
-            "rsi5m": round(rsi, 1), "volBurst": float(s.get("volRatio") or 0.0), "bias": bias,
+            "rsi5m": round(rsi, 1), "volBurst": float(s.get("volRatio") or 0.0),
+            "patterns": s.get("patterns") or [], "bias": bias,
             "sl": sl, "target1": t1, "target2": t2,
         })
     print(f"[INTRADAY] 5m/15m empty; wrote {len(fallback_rows)} 1d-fallback rows")
@@ -514,7 +561,7 @@ def scan_intraday_candidates(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="NSE Market Radar AI (Complete)")
+    parser = argparse.ArgumentParser(description="NSE Market Radar AI (Unified Full Stack)")
     parser.add_argument("--mode", choices=["all", "swing", "intraday"], default="all")
     parser.add_argument("--fundamentals-refresh", type=int, default=120)
     parser.add_argument("--news-limit", type=int, default=50)
@@ -599,10 +646,13 @@ def main() -> None:
                 "symbol": sym, "asOfDate": str(clean_df.index[-1])[:10],
                 "ltp": round(ltp, 2), "chgPct": round(chg_pct, 2),
                 "volRatio": round(vol_ratio, 2), "rsi": round(rsi, 1), "atrPct": round(atr_pct, 2),
+                "ema20": round(ema20, 2), "ema50": round(ema50, 2), "ema200": round(ema200, 2),
                 "aboveEma20": above_20, "aboveEma50": above_50, "aboveEma200": above_200,
                 "high52w": round(high_52w, 2), "low52w": round(low_52w, 2),
                 "dist52h": round(dist_52h, 2), "dist52l": round(dist_52l, 2),
-                "breakout": breakout, "patterns": patterns, "patternBias": bull_cnt - bear_cnt,
+                "breakout": breakout, "patterns": patterns,
+                "bullPatternCount": bull_cnt, "bearPatternCount": bear_cnt,
+                "patternBias": bull_cnt - bear_cnt,
                 "sector": meta.get("sector") or "Other", "industry": meta.get("industry") or "Other",
                 "pe": pe, "profitGrowth": growth, "roe": roe, "mcapCr": meta.get("mcapCr"),
                 "score": score, "bearScore": bear_score, "mode": "SWING",
@@ -610,7 +660,7 @@ def main() -> None:
                 "ml": {"probUp5d": None, "signal": "Rule-Only", "model": "None"},
                 "swing": {
                     "side": "LONG_SWING", "score": score, "bullScore": score, "bearScore": bear_score,
-                    "tag": "Watch", "horizon": "5–15 sessions",
+                    "tag": "Watch", "horizon": "5-15 sessions",
                     "stopLoss": bull_sl, "target1": bull_t1, "target2": bull_t2, "rr1": bull_rr1,
                 },
                 "swingPlans": {
@@ -687,21 +737,24 @@ def main() -> None:
             s["swingPlans"]["bear"]["score"] = bear_score
             s["swing"] = {
                 "side": side, "score": active_score, "bullScore": bull_score, "bearScore": bear_score,
-                "tag": tag, "horizon": "5–15 sessions",
+                "tag": tag, "horizon": "5-15 sessions",
                 "stopLoss": plan["stopLoss"], "target1": plan["target1"], "target2": plan["target2"], "rr1": plan["rr1"],
             }
 
         stocks.sort(key=lambda x: (x["swing"]["score"], x["score"]), reverse=True)
+        sector_boosts = compute_sector_boosts(stocks, top_n=12)
         now_ist = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
         OUT_PATH.write_text(
             json.dumps(sanitize_json({
                 "updatedAt": now_ist.strftime("%d %b %Y, %I:%M %p IST"),
-                "totalScanned": len(stocks), "patternCatalogCount": len(ALL_20_PATTERNS),
-                "sectorBoosts": [], "stocks": stocks,
+                "totalScanned": len(stocks),
+                "patternCatalogCount": len(ALL_20_PATTERNS),
+                "sectorBoosts": sector_boosts,
+                "stocks": stocks,
             })),
             encoding="utf-8",
         )
-        print(f"Saved {len(stocks)} swing stocks to {OUT_PATH}")
+        print(f"Saved {len(stocks)} swing stocks ({len(sector_boosts)} sectors) to {OUT_PATH}")
     elif OUT_PATH.exists():
         stocks = json.loads(OUT_PATH.read_text(encoding="utf-8")).get("stocks", [])
 
