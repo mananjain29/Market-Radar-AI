@@ -1,9 +1,9 @@
 """
-NSE A-Z Market Radar AI Scanner (Swing vs Intraday Split)
+NSE A-Z Market Radar AI Scanner (All 20 Patterns + Technicals + News + ML)
 Outputs:
-  - docs/market_data.json       (full A-Z scan + swing predictions + sector boosts)
-  - docs/fundamentals_cache.json (cached sector/industry/PE/growth/ROE/MCap)
-  - docs/intraday_watchlist.json (fast intraday 5m/15m candidates + watchlist overlay)
+  - docs/market_data.json        (full A-Z scan + 20 patterns + ML swing forecast)
+  - docs/fundamentals_cache.json (cached fundamentals)
+  - docs/intraday_watchlist.json (5m VWAP intraday candidates)
 """
 
 from __future__ import annotations
@@ -14,12 +14,22 @@ import datetime as dt
 import json
 import math
 import os
+import re
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 import yfinance as yf
+
+try:
+    from sklearn.ensemble import HistGradientBoostingClassifier  # type: ignore
+    HAS_SKLEARN = True
+except Exception:
+    HAS_SKLEARN = False
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DOCS_DIR = ROOT_DIR / "docs"
@@ -33,17 +43,47 @@ DEFAULT_WATCHLIST = [
     "ICICIBANK", "INFY", "LT", "SUNPHARMA", "AXISBANK",
 ]
 
-BULLISH_PATTERNS = {
-    "Morning Star",
-    "Bullish Engulfing",
+BULLISH_20_NAMES = {
     "Hammer",
+    "Inverse Hammer",
+    "Bullish Engulfing",
     "Piercing Line",
+    "Tweezer Bottoms",
+    "Morning Star",
     "Three White Soldiers",
+    "Bullish Marubozu",
+    "Bullish Harami",
+    "Rising Three Methods",
+}
+
+BEARISH_20_NAMES = {
+    "Hanging Man",
+    "Shooting Star",
+    "Bearish Engulfing",
+    "Tweezer Tops",
+    "Dark Cloud Cover",
+    "Evening Star",
+    "Three Black Crows",
+    "Bearish Marubozu",
+    "Bearish Harami",
+    "Falling Three Methods",
+}
+
+ALL_20_PATTERNS = sorted(BULLISH_20_NAMES | BEARISH_20_NAMES)
+
+POS_WORDS = {
+    "surge", "soar", "rally", "jump", "gain", "beat", "profit", "order",
+    "contract", "upgrade", "bullish", "expansion", "record", "approval",
+    "dividend", "buyback", "strong", "win", "growth",
+}
+NEG_WORDS = {
+    "fall", "drop", "plunge", "slump", "loss", "miss", "downgrade", "probe",
+    "penalty", "fine", "fraud", "default", "ban", "weak", "cut", "bearish",
+    "warning", "layoff", "litigation",
 }
 
 
 def sanitize_json(obj: Any) -> Any:
-    """Recursively replace NaN/Inf floats with None so json.dump never emits NaN."""
     if isinstance(obj, float):
         return None if (math.isnan(obj) or math.isinf(obj)) else obj
     if isinstance(obj, dict):
@@ -53,106 +93,204 @@ def sanitize_json(obj: Any) -> Any:
     return obj
 
 
-def compute_rsi(close: pd.Series, period: int = 14) -> pd.Series:
+def compute_rsi_series(close: pd.Series, period: int = 14) -> pd.Series:
     delta = close.diff()
     gain = delta.clip(lower=0.0)
     loss = -delta.clip(upper=0.0)
     avg_gain = gain.ewm(alpha=1 / period, min_periods=period, adjust=False).mean()
     avg_loss = loss.ewm(alpha=1 / period, min_periods=period, adjust=False).mean()
     rs = avg_gain / avg_loss.replace(0.0, np.nan)
-    rsi = 100.0 - (100.0 / (1.0 + rs))
-    return rsi.fillna(50.0)
+    return (100.0 - (100.0 / (1.0 + rs))).fillna(50.0)
 
 
-def compute_atr(high: pd.Series, low: pd.Series, close: pd.Series, period: int = 14) -> float:
+def compute_atr_series(high: pd.Series, low: pd.Series, close: pd.Series, period: int = 14) -> pd.Series:
     prev_close = close.shift(1)
     tr = pd.concat(
-        [
-            high - low,
-            (high - prev_close).abs(),
-            (low - prev_close).abs(),
-        ],
+        [high - low, (high - prev_close).abs(), (low - prev_close).abs()],
         axis=1,
     ).max(axis=1)
-    atr_series = tr.rolling(period, min_periods=5).mean()
-    val = float(atr_series.iloc[-1]) if len(atr_series) else 0.0
-    if math.isnan(val) or math.isinf(val) or val <= 0:
-        last_close = float(close.iloc[-1]) if len(close) else 0.0
-        return max(0.01, last_close * 0.025)
-    return val
+    return tr.rolling(period, min_periods=5).mean().bfill()
 
 
-def detect_patterns(df: pd.DataFrame) -> list[str]:
-    if len(df) < 3:
+def detect_all_20_patterns_at(
+    o: np.ndarray, h: np.ndarray, l: np.ndarray, c: np.ndarray, i: int
+) -> list[str]:
+    """Detect all 10 bearish + 10 bullish candlestick patterns at bar index i."""
+    if i < 4:
         return []
-    o = df["Open"].to_numpy(dtype=float)
-    h = df["High"].to_numpy(dtype=float)
-    l = df["Low"].to_numpy(dtype=float)
-    c = df["Close"].to_numpy(dtype=float)
-    i = len(df) - 1
 
-    patterns: list[str] = []
-    body = abs(c[i] - o[i])
-    rng = max(1e-9, h[i] - l[i])
-    lower_wick = min(o[i], c[i]) - l[i]
-    upper_wick = h[i] - max(o[i], c[i])
+    hits: list[str] = []
+    body_i = abs(c[i] - o[i])
+    rng_i = max(1e-9, h[i] - l[i])
+    upper_i = h[i] - max(o[i], c[i])
+    lower_i = min(o[i], c[i]) - l[i]
 
-    # Doji
-    if body <= rng * 0.12:
-        patterns.append("Doji")
+    def body_at(k: int) -> float:
+        return abs(c[k] - o[k])
 
-    # Hammer
-    if lower_wick >= body * 2.0 and upper_wick <= body * 0.6 and c[i] >= o[i]:
-        patterns.append("Hammer")
+    def rng_at(k: int) -> float:
+        return max(1e-9, h[k] - l[k])
 
-    # Inside Bar
-    if h[i] <= h[i - 1] and l[i] >= l[i - 1]:
-        patterns.append("Inside Bar")
+    def tol_match(a: float, b: float, pct: float = 0.0025) -> bool:
+        denom = max(1e-9, (abs(a) + abs(b)) / 2.0)
+        return abs(a - b) / denom <= pct
 
-    # Bullish Engulfing
+    # Context for reversal vs continuation
+    prev_trend_up = c[i - 1] > c[max(0, i - 5)]
+    prev_trend_dn = c[i - 1] < c[max(0, i - 5)]
+
+    # --- BULLISH (10) ---
+    # 1. Hammer
+    if lower_i >= 2.0 * body_i and upper_i <= 0.4 * rng_i and body_i >= 0.08 * rng_i and prev_trend_dn:
+        hits.append("Hammer")
+
+    # 2. Inverse Hammer
+    if upper_i >= 2.0 * body_i and lower_i <= 0.4 * rng_i and body_i >= 0.08 * rng_i and prev_trend_dn:
+        hits.append("Inverse Hammer")
+
+    # 3. Bullish Engulfing
     if c[i - 1] < o[i - 1] and c[i] > o[i] and o[i] <= c[i - 1] and c[i] >= o[i - 1]:
-        patterns.append("Bullish Engulfing")
+        hits.append("Bullish Engulfing")
 
-    # Piercing Line
+    # 4. Piercing Line
     mid_prev = (o[i - 1] + c[i - 1]) / 2.0
-    if c[i - 1] < o[i - 1] and c[i] > o[i] and o[i] < l[i - 1] and c[i] > mid_prev:
-        patterns.append("Piercing Line")
+    if c[i - 1] < o[i - 1] and c[i] > o[i] and o[i] < l[i - 1] and mid_prev < c[i] < o[i - 1]:
+        hits.append("Piercing Line")
 
-    # Morning Star
-    prev_body = abs(c[i - 1] - o[i - 1])
-    prev2_body = abs(c[i - 2] - o[i - 2])
+    # 5. Tweezer Bottoms
+    if c[i - 1] < o[i - 1] and c[i] > o[i] and tol_match(l[i], l[i - 1]):
+        hits.append("Tweezer Bottoms")
+
+    # 6. Morning Star
     if (
         c[i - 2] < o[i - 2]
-        and prev_body < prev2_body * 0.45
+        and body_at(i - 1) <= 0.45 * body_at(i - 2)
         and c[i] > o[i]
-        and c[i] > (o[i - 2] + c[i - 2]) / 2.0
+        and c[i] >= (o[i - 2] + c[i - 2]) / 2.0
     ):
-        patterns.append("Morning Star")
+        hits.append("Morning Star")
 
-    # Three White Soldiers
-    if len(df) >= 4:
-        ok_3 = True
-        for k in (i - 2, i - 1, i):
-            if not (c[k] > o[k] and c[k] > c[k - 1] and o[k] >= o[k - 1] * 0.99):
-                ok_3 = False
-                break
-        if ok_3:
-            patterns.append("Three White Soldiers")
+    # 7. Three White Soldiers
+    if (
+        c[i - 2] > o[i - 2] and c[i - 1] > o[i - 1] and c[i] > o[i]
+        and c[i - 1] > c[i - 2] and c[i] > c[i - 1]
+        and o[i - 1] >= o[i - 2] * 0.99 and o[i] >= o[i - 1] * 0.99
+    ):
+        hits.append("Three White Soldiers")
 
-    return patterns
+    # 8. Bullish Marubozu
+    if c[i] > o[i] and upper_i <= 0.03 * rng_i and lower_i <= 0.03 * rng_i:
+        hits.append("Bullish Marubozu")
+
+    # 9. Bullish Harami
+    if c[i - 1] < o[i - 1] and c[i] > o[i] and o[i] >= c[i - 1] and c[i] <= o[i - 1] and body_i < body_at(i - 1):
+        hits.append("Bullish Harami")
+
+    # 10. Rising Three Methods
+    if i >= 4 and c[i - 4] > o[i - 4] and c[i] > o[i] and c[i] > c[i - 4]:
+        hi_4, lo_4 = h[i - 4], l[i - 4]
+        if all(
+            c[k] < o[k] and h[k] <= hi_4 and l[k] >= lo_4
+            for k in (i - 3, i - 2, i - 1)
+        ):
+            hits.append("Rising Three Methods")
+
+    # --- BEARISH (10) ---
+    # 1. Hanging Man
+    if lower_i >= 2.0 * body_i and upper_i <= 0.4 * rng_i and body_i >= 0.08 * rng_i and prev_trend_up:
+        hits.append("Hanging Man")
+
+    # 2. Shooting Star
+    if upper_i >= 2.0 * body_i and lower_i <= 0.4 * rng_i and body_i >= 0.08 * rng_i and prev_trend_up:
+        hits.append("Shooting Star")
+
+    # 3. Bearish Engulfing
+    if c[i - 1] > o[i - 1] and c[i] < o[i] and o[i] >= c[i - 1] and c[i] <= o[i - 1]:
+        hits.append("Bearish Engulfing")
+
+    # 4. Tweezer Tops
+    if c[i - 1] > o[i - 1] and c[i] < o[i] and tol_match(h[i], h[i - 1]):
+        hits.append("Tweezer Tops")
+
+    # 5. Dark Cloud Cover
+    if c[i - 1] > o[i - 1] and c[i] < o[i] and o[i] > h[i - 1] and o[i - 1] > c[i] > mid_prev:
+        hits.append("Dark Cloud Cover")
+
+    # 6. Evening Star
+    if (
+        c[i - 2] > o[i - 2]
+        and body_at(i - 1) <= 0.45 * body_at(i - 2)
+        and c[i] < o[i]
+        and c[i] <= (o[i - 2] + c[i - 2]) / 2.0
+    ):
+        hits.append("Evening Star")
+
+    # 7. Three Black Crows
+    if (
+        c[i - 2] < o[i - 2] and c[i - 1] < o[i - 1] and c[i] < o[i]
+        and c[i - 1] < c[i - 2] and c[i] < c[i - 1]
+        and o[i - 1] <= o[i - 2] * 1.01 and o[i] <= o[i - 1] * 1.01
+    ):
+        hits.append("Three Black Crows")
+
+    # 8. Bearish Marubozu
+    if c[i] < o[i] and upper_i <= 0.03 * rng_i and lower_i <= 0.03 * rng_i:
+        hits.append("Bearish Marubozu")
+
+    # 9. Bearish Harami
+    if c[i - 1] > o[i - 1] and c[i] < o[i] and o[i] <= c[i - 1] and c[i] >= o[i - 1] and body_i < body_at(i - 1):
+        hits.append("Bearish Harami")
+
+    # 10. Falling Three Methods
+    if i >= 4 and c[i - 4] < o[i - 4] and c[i] < o[i] and c[i] < c[i - 4]:
+        hi_4, lo_4 = h[i - 4], l[i - 4]
+        if all(
+            c[k] > o[k] and h[k] <= hi_4 and l[k] >= lo_4
+            for k in (i - 3, i - 2, i - 1)
+        ):
+            hits.append("Falling Three Methods")
+
+    return hits
+
+
+def fetch_news_sentiment(symbol: str, timeout: float = 5.0) -> dict[str, Any]:
+    """Fetch recent Google News RSS headlines for NSE symbol and score -1..+1."""
+    query = urllib.parse.quote(f"{symbol} NSE share OR stock India")
+    url = f"https://news.google.com/rss/search?q={query}&hl=en-IN&gl=IN&ceid=IN:en"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    headlines: list[str] = []
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            xml_data = resp.read()
+        root = ET.fromstring(xml_data)
+        for item in root.findall(".//item")[:8]:
+            title_el = item.find("title")
+            if title_el is not None and title_el.text:
+                headlines.append(title_el.text.strip())
+    except Exception:
+        return {"score": 0.0, "label": "Neutral", "headlines": []}
+
+    if not headlines:
+        return {"score": 0.0, "label": "Neutral", "headlines": []}
+
+    pos_hits = 0
+    neg_hits = 0
+    for h_txt in headlines:
+        tokens = set(re.findall(r"[a-z]+", h_txt.lower()))
+        pos_hits += len(tokens & POS_WORDS)
+        neg_hits += len(tokens & NEG_WORDS)
+
+    total = pos_hits + neg_hits
+    score = round((pos_hits - neg_hits) / total, 2) if total > 0 else 0.0
+    label = "Bullish News" if score >= 0.25 else ("Bearish News" if score <= -0.25 else "Neutral")
+    return {"score": score, "label": label, "headlines": headlines[:3]}
 
 
 def load_symbols() -> list[str]:
     env_syms = os.getenv("NSE_SYMBOLS", "").strip()
     if env_syms:
         return [s.strip().upper().replace(".NS", "") for s in env_syms.split(",") if s.strip()]
-
-    candidates = [
-        ROOT_DIR / "nse_symbols.txt",
-        DOCS_DIR / "nse_symbols.txt",
-        ROOT_DIR / "EQUITY_L.csv",
-    ]
-    for path in candidates:
+    for path in (ROOT_DIR / "nse_symbols.txt", DOCS_DIR / "nse_symbols.txt", ROOT_DIR / "EQUITY_L.csv"):
         if path.exists():
             if path.suffix.lower() == ".csv":
                 df = pd.read_csv(path)
@@ -162,7 +300,6 @@ def load_symbols() -> list[str]:
             syms = [ln for ln in lines if ln and not ln.startswith("#")]
             if syms:
                 return sorted(set(syms))
-
     return DEFAULT_WATCHLIST
 
 
@@ -176,10 +313,8 @@ def load_fundamentals_cache() -> dict[str, dict[str, Any]]:
 
 
 def fetch_fundamental_info(symbol: str) -> tuple[str, dict[str, Any]]:
-    ticker = yf.Ticker(f"{symbol}.NS")
-    info = ticker.info or {}
+    info = yf.Ticker(f"{symbol}.NS").info or {}
     mcap = info.get("marketCap")
-    mcap_cr = round(float(mcap) / 1e7, 1) if isinstance(mcap, (int, float)) and mcap else None
     pe = info.get("trailingPE")
     growth = info.get("earningsGrowth")
     roe = info.get("returnOnEquity")
@@ -189,26 +324,18 @@ def fetch_fundamental_info(symbol: str) -> tuple[str, dict[str, Any]]:
         "pe": round(float(pe), 2) if isinstance(pe, (int, float)) else None,
         "profitGrowth": round(float(growth) * 100.0, 1) if isinstance(growth, (int, float)) else None,
         "roe": round(float(roe) * 100.0, 1) if isinstance(roe, (int, float)) else None,
-        "mcapCr": mcap_cr,
-        "cachedAt": dt.datetime.now().isoformat(timespec="seconds"),
+        "mcapCr": round(float(mcap) / 1e7, 1) if isinstance(mcap, (int, float)) and mcap else None,
     }
 
 
-def backfill_fundamentals(
-    symbols: list[str],
-    cache: dict[str, dict[str, Any]],
-    max_refresh: int = 120,
-    workers: int = 8,
-) -> dict[str, dict[str, Any]]:
-    missing_or_stale = [s for s in symbols if s not in cache or cache[s].get("sector") in (None, "", "Other")]
-    targets = missing_or_stale[:max_refresh]
+def backfill_fundamentals(symbols: list[str], cache: dict[str, dict[str, Any]], max_refresh: int = 120) -> dict[str, dict[str, Any]]:
+    targets = [s for s in symbols if s not in cache or cache[s].get("sector") in (None, "", "Other")][:max_refresh]
     if not targets:
         return cache
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = {pool.submit(fetch_fundamental_info, sym): sym for sym in targets}
-        for fut in concurrent.futures.as_completed(futures):
-            sym = futures[fut]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        futs = {pool.submit(fetch_fundamental_info, s): s for s in targets}
+        for fut in concurrent.futures.as_completed(futs):
+            sym = futs[fut]
             try:
                 _, meta = fut.result(timeout=12)
                 cache[sym] = meta
@@ -217,204 +344,110 @@ def backfill_fundamentals(
     return cache
 
 
-def analyze_daily_stock(symbol: str, df: pd.DataFrame, meta: dict[str, Any]) -> dict[str, Any] | None:
-    df = df.dropna(subset=["Close", "High", "Low"]).copy()
-    if len(df) < 25:
-        return None
-
-    close = df["Close"].astype(float)
-    high = df["High"].astype(float)
-    low = df["Low"].astype(float)
-    vol = df["Volume"].fillna(0.0).astype(float)
-
-    ltp = float(close.iloc[-1])
-    prev_close = float(close.iloc[-2]) if len(close) >= 2 else ltp
-    if ltp <= 0:
-        return None
-
-    chg_pct = ((ltp - prev_close) / prev_close * 100.0) if prev_close > 0 else 0.0
-    vol_20 = float(vol.tail(21).iloc[:-1].mean()) if len(vol) >= 21 else float(vol.mean())
-    vol_ratio = (float(vol.iloc[-1]) / vol_20) if vol_20 > 0 else 0.0
-
-    rsi = float(compute_rsi(close).iloc[-1])
-    atr = compute_atr(high, low, close)
-    atr_pct = (atr / ltp) * 100.0
-
-    ema20 = float(close.ewm(span=20, adjust=False).mean().iloc[-1])
-    ema50 = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
-    ema200 = float(close.ewm(span=200, adjust=False).mean().iloc[-1])
-
-    above_20 = ltp >= ema20
-    above_50 = ltp >= ema50
-    above_200 = ltp >= ema200
-
-    high_52w = float(high.tail(252).max())
-    low_52w = float(low.tail(252).min())
-    dist_52h = ((ltp - high_52w) / high_52w * 100.0) if high_52w > 0 else 0.0
-    dist_52l = ((ltp - low_52w) / low_52w * 100.0) if low_52w > 0 else 0.0
-
-    high_20d = float(high.tail(21).iloc[:-1].max()) if len(high) >= 21 else high_52w
-    breakout = bool(ltp > high_20d and vol_ratio >= 1.4)
-    patterns = detect_patterns(df)
-
-    # Base conviction score (0-100)
-    score = 0
-    if above_200: score += 10
-    if above_50: score += 10
-    if above_20: score += 8
-    if breakout: score += 15
-    if vol_ratio >= 2.0: score += 12
-    elif vol_ratio >= 1.5: score += 6
-    if any(p in BULLISH_PATTERNS for p in patterns): score += 12
-    if 45 <= rsi <= 70: score += 10
-    if dist_52h >= -10: score += 8
-    pe = meta.get("pe")
-    growth = meta.get("profitGrowth")
-    roe = meta.get("roe")
-    if growth is not None and growth > 15: score += 6
-    if pe is not None and 5 < pe < 45 and (roe is None or roe >= 12): score += 7
-    score = min(100, score)
-
-    # Swing forecast (1-3 week / 5-15 session horizon)
-    swing_pts = 0
-    reasons: list[str] = []
-    if above_200: swing_pts += 10
-    if above_50: swing_pts += 10
-    if above_20: swing_pts += 10
-
-    if 48 <= rsi <= 68:
-        swing_pts += 20
-        reasons.append("RSI sweet spot")
-    elif 38 <= rsi < 48 or 68 < rsi <= 75:
-        swing_pts += 12
-        reasons.append("Active momentum")
-    elif rsi > 78:
-        swing_pts += 4
-        reasons.append("Overbought risk")
-
-    if breakout:
-        swing_pts += 12
-        reasons.append("20D breakout")
-    if vol_ratio >= 1.8:
-        swing_pts += 8
-        reasons.append(f"Vol {vol_ratio:.1f}x")
-    if dist_52h >= -12:
-        swing_pts += 5
-    if any(p in BULLISH_PATTERNS for p in patterns):
-        swing_pts += 10
-        reasons.append(patterns[0])
-    if growth is not None and growth > 15:
-        swing_pts += 5
-    if pe is not None and 5 < pe < 40 and (roe is None or roe >= 12):
-        swing_pts += 5
-
-    swing_score = min(100, swing_pts)
-    if swing_score >= 72 and rsi <= 78:
-        swing_tag = "Strong Swing"
-    elif swing_score >= 55:
-        swing_tag = "Accumulate"
-    elif rsi > 78:
-        swing_tag = "Overbought Watch"
-    else:
-        swing_tag = "Skip / Weak"
-
-    swing_sl = round(max(0.01, ltp - 1.5 * atr), 2)
-    swing_t1 = round(ltp + 2.2 * atr, 2)
-    swing_t2 = round(ltp + 3.8 * atr, 2)
-    swing_rr = round((swing_t1 - ltp) / max(0.01, ltp - swing_sl), 1)
-
-    return {
-        "symbol": symbol,
-        "ltp": round(ltp, 2),
-        "chgPct": round(chg_pct, 2),
-        "volRatio": round(vol_ratio, 2),
-        "rsi": round(rsi, 1),
-        "atrPct": round(atr_pct, 2),
-        "aboveEma20": above_20,
-        "aboveEma50": above_50,
-        "aboveEma200": above_200,
-        "high52w": round(high_52w, 2),
-        "low52w": round(low_52w, 2),
-        "dist52h": round(dist_52h, 2),
-        "dist52l": round(dist_52l, 2),
-        "breakout": breakout,
-        "patterns": patterns,
-        "sector": meta.get("sector") or "Other",
-        "industry": meta.get("industry") or "Other",
-        "pe": pe,
-        "profitGrowth": growth,
-        "roe": roe,
-        "mcapCr": meta.get("mcapCr"),
-        "score": score,
-        "mode": "SWING",
-        "swing": {
-            "score": swing_score,
-            "tag": swing_tag,
-            "horizon": "5–15 sessions",
-            "entryZone": [round(ltp - 0.35 * atr, 2), round(ltp, 2)],
-            "stopLoss": swing_sl,
-            "target1": swing_t1,
-            "target2": swing_t2,
-            "rr1": swing_rr,
-            "reasons": reasons[:4],
-        },
-    }
-
-
-def compute_sector_boosts(stocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    by_sector: dict[str, list[dict[str, Any]]] = {}
-    for s in stocks:
-        sec = s.get("sector") or "Other"
-        if sec == "Other":
-            continue
-        by_sector.setdefault(sec, []).append(s)
-
-    boosts: list[dict[str, Any]] = []
-    for sec, rows in by_sector.items():
-        if len(rows) < 4:
-            continue
-        movers = [r for r in rows if (r.get("chgPct") or 0) >= 2.0 and (r.get("volRatio") or 0) >= 1.5]
-        avg_chg = float(np.mean([r.get("chgPct") or 0.0 for r in rows]))
-        if len(movers) >= 3 or avg_chg >= 1.5:
-            leaders = [r["symbol"] for r in sorted(movers, key=lambda x: x["chgPct"], reverse=True)[:5]]
-            laggards = [
-                r["symbol"]
-                for r in rows
-                if r.get("aboveEma50") and (r.get("chgPct") or 0) <= 1.2
-            ][:4]
-            boosts.append(
-                {
-                    "sector": sec,
-                    "avgChg": round(avg_chg, 2),
-                    "moverCount": len(movers),
-                    "totalTracked": len(rows),
-                    "leaders": leaders,
-                    "laggards": laggards,
-                }
+def download_daily_batches(symbols: list[str], chunk_size: int = 250) -> dict[str, pd.DataFrame]:
+    frames: dict[str, pd.DataFrame] = {}
+    for idx in range(0, len(symbols), chunk_size):
+        chunk = symbols[idx : idx + chunk_size]
+        tickers = [f"{s}.NS" for s in chunk]
+        try:
+            df = yf.download(
+                tickers=tickers, period="1y", interval="1d",
+                group_by="ticker", auto_adjust=True, threads=True, progress=False,
             )
+        except Exception:
+            continue
+        if df is None or df.empty:
+            continue
+        multi = isinstance(df.columns, pd.MultiIndex)
+        for sym in chunk:
+            tk = f"{sym}.NS"
+            try:
+                sub = df[tk] if multi else df
+                if sub is not None and not sub.empty:
+                    frames[sym] = sub
+            except Exception:
+                continue
+    return frames
 
-    boosts.sort(key=lambda b: (b["moverCount"], b["avgChg"]), reverse=True)
-    return boosts
+
+def build_ml_dataset(
+    stock_dfs: dict[str, pd.DataFrame],
+    cache: dict[str, dict[str, Any]],
+    horizon: int = 5,
+    max_stocks_for_train: int = 600,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Build leakage-free training samples (X, y) from historical 1D bars only (news=0)."""
+    X_rows: list[list[float]] = []
+    y_rows: list[int] = []
+
+    for sym in list(stock_dfs.keys())[:max_stocks_for_train]:
+        df = stock_dfs[sym].dropna(subset=["Open", "High", "Low", "Close"]).copy()
+        if len(df) < 60 + horizon:
+            continue
+        o = df["Open"].to_numpy(dtype=float)
+        h = df["High"].to_numpy(dtype=float)
+        l = df["Low"].to_numpy(dtype=float)
+        c = df["Close"].to_numpy(dtype=float)
+        v = df["Volume"].fillna(0.0).to_numpy(dtype=float)
+
+        rsi_s = compute_rsi_series(pd.Series(c)).to_numpy(dtype=float)
+        atr_s = compute_atr_series(pd.Series(h), pd.Series(l), pd.Series(c)).to_numpy(dtype=float)
+        ema20 = pd.Series(c).ewm(span=20, adjust=False).mean().to_numpy(dtype=float)
+        ema50 = pd.Series(c).ewm(span=50, adjust=False).mean().to_numpy(dtype=float)
+        ema200 = pd.Series(c).ewm(span=200, adjust=False).mean().to_numpy(dtype=float)
+
+        meta = cache.get(sym, {})
+        pe = float(meta.get("pe") or 0.0)
+        growth = float(meta.get("profitGrowth") or 0.0)
+        roe = float(meta.get("roe") or 0.0)
+
+        for i in range(30, len(df) - horizon, 3):
+            if c[i] <= 0 or atr_s[i] <= 0:
+                continue
+            pats = detect_all_20_patterns_at(o, h, l, c, i)
+            bull_cnt = sum(1 for p in pats if p in BULLISH_20_NAMES)
+            bear_cnt = sum(1 for p in pats if p in BEARISH_20_NAMES)
+            vol_avg = max(1e-9, float(np.mean(v[max(0, i - 20) : i])))
+            vol_ratio = v[i] / vol_avg
+            chg_1d = (c[i] - c[i - 1]) / max(1e-9, c[i - 1]) * 100.0
+            atr_pct = atr_s[i] / c[i] * 100.0
+
+            future_ret_pct = (c[i + horizon] - c[i]) / c[i] * 100.0
+            target_thresh = max(1.5, atr_pct * 0.8)
+            y = 1 if future_ret_pct >= target_thresh else 0
+
+            X_rows.append([
+                rsi_s[i],
+                vol_ratio,
+                chg_1d,
+                atr_pct,
+                1.0 if c[i] >= ema20[i] else 0.0,
+                1.0 if c[i] >= ema50[i] else 0.0,
+                1.0 if c[i] >= ema200[i] else 0.0,
+                float(bull_cnt - bear_cnt),
+                0.0,  # Keep news feature at 0 during historical training to avoid leakage
+                pe,
+                growth,
+                roe,
+            ])
+            y_rows.append(y)
+
+    if len(X_rows) < 200:
+        return np.empty((0, 12)), np.empty((0,))
+    return np.asarray(X_rows, dtype=float), np.asarray(y_rows, dtype=int)
 
 
 def scan_intraday_candidates(candidates: list[str], batch_size: int = 40) -> list[dict[str, Any]]:
-    """Fast 5m intraday scan for top swing/watchlist stocks only (keeps GitHub Actions fast)."""
     if not candidates:
         return []
     tickers = [f"{s}.NS" for s in candidates[:batch_size]]
     try:
         df_all = yf.download(
-            tickers=tickers,
-            period="5d",
-            interval="5m",
-            group_by="ticker",
-            auto_adjust=True,
-            threads=True,
-            progress=False,
+            tickers=tickers, period="5d", interval="5m",
+            group_by="ticker", auto_adjust=True, threads=True, progress=False,
         )
     except Exception:
         return []
-
     rows: list[dict[str, Any]] = []
     multi = isinstance(df_all.columns, pd.MultiIndex)
     for sym in candidates[:batch_size]:
@@ -430,142 +463,205 @@ def scan_intraday_candidates(candidates: list[str], batch_size: int = 40) -> lis
             high = sub["High"].astype(float)
             low = sub["Low"].astype(float)
             vol = sub["Volume"].fillna(0.0).astype(float)
-
             ltp = float(close.iloc[-1])
-            open_px = float(close.iloc[0])
-            chg_5d = ((ltp - open_px) / open_px * 100.0) if open_px > 0 else 0.0
-
-            typical = (high + low + close) / 3.0
-            vwap = float((typical * vol).sum() / max(1.0, vol.sum()))
-            rsi_5m = float(compute_rsi(close).iloc[-1])
-            vol_avg = float(vol.tail(20).mean())
-            vol_burst = (float(vol.iloc[-1]) / vol_avg) if vol_avg > 0 else 0.0
-
-            atr_5m = compute_atr(high, low, close, period=10)
+            vwap = float(((high + low + close) / 3.0 * vol).sum() / max(1.0, vol.sum()))
+            rsi_5m = float(compute_rsi_series(close).iloc[-1])
+            vol_burst = float(vol.iloc[-1]) / max(1e-9, float(vol.tail(20).mean()))
+            atr_5m = float(compute_atr_series(high, low, close, period=10).iloc[-1])
             bias = "LONG_INTRADAY" if (ltp >= vwap and rsi_5m >= 52) else ("SHORT_INTRADAY" if ltp < vwap else "WAIT")
-            rows.append(
-                {
-                    "symbol": sym,
-                    "mode": "INTRADAY",
-                    "timeframe": "5m",
-                    "ltp": round(ltp, 2),
-                    "vwap": round(vwap, 2),
-                    "aboveVwap": bool(ltp >= vwap),
-                    "rsi5m": round(rsi_5m, 1),
-                    "volBurst": round(vol_burst, 2),
-                    "chg5dPct": round(chg_5d, 2),
-                    "bias": bias,
-                    "sl": round(max(0.01, ltp - 1.2 * atr_5m), 2),
-                    "target1": round(ltp + 1.8 * atr_5m, 2),
-                    "target2": round(ltp + 3.0 * atr_5m, 2),
-                }
-            )
+            rows.append({
+                "symbol": sym, "mode": "INTRADAY", "timeframe": "5m",
+                "ltp": round(ltp, 2), "vwap": round(vwap, 2), "aboveVwap": bool(ltp >= vwap),
+                "rsi5m": round(rsi_5m, 1), "volBurst": round(vol_burst, 2), "bias": bias,
+                "sl": round(max(0.01, ltp - 1.2 * atr_5m), 2),
+                "target1": round(ltp + 1.8 * atr_5m, 2),
+                "target2": round(ltp + 3.0 * atr_5m, 2),
+            })
         except Exception:
             continue
-
     rows.sort(key=lambda r: (r["aboveVwap"], r["volBurst"], r["rsi5m"]), reverse=True)
     return rows
 
 
-def download_daily_batches(symbols: list[str], chunk_size: int = 250) -> dict[str, pd.DataFrame]:
-    frames: dict[str, pd.DataFrame] = {}
-    for idx in range(0, len(symbols), chunk_size):
-        chunk = symbols[idx : idx + chunk_size]
-        tickers = [f"{s}.NS" for s in chunk]
-        try:
-            df = yf.download(
-                tickers=tickers,
-                period="1y",
-                interval="1d",
-                group_by="ticker",
-                auto_adjust=True,
-                threads=True,
-                progress=False,
-            )
-        except Exception:
-            continue
-
-        if df is None or df.empty:
-            continue
-        multi = isinstance(df.columns, pd.MultiIndex)
-        for sym in chunk:
-            tk = f"{sym}.NS"
-            try:
-                sub = df[tk] if multi else df
-                if sub is not None and not sub.empty:
-                    frames[sym] = sub
-            except Exception:
-                continue
-    return frames
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(description="NSE Radar AI Scanner (Swing vs Intraday)")
+    parser = argparse.ArgumentParser(description="NSE Market Radar AI (20 Patterns + News + ML)")
     parser.add_argument("--mode", choices=["all", "swing", "intraday"], default="all")
     parser.add_argument("--fundamentals-refresh", type=int, default=120)
+    parser.add_argument("--news-limit", type=int, default=50)
     parser.add_argument("--intraday-limit", type=int, default=40)
     args = parser.parse_args()
 
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
     symbols = load_symbols()
     cache = load_fundamentals_cache()
-
     stocks: list[dict[str, Any]] = []
-    sector_boosts: list[dict[str, Any]] = []
 
     if args.mode in ("all", "swing"):
         cache = backfill_fundamentals(symbols, cache, max_refresh=args.fundamentals_refresh)
         CACHE_PATH.write_text(json.dumps(sanitize_json(cache), indent=2), encoding="utf-8")
 
         frames = download_daily_batches(symbols)
+        pending_records: list[tuple[str, dict[str, Any], np.ndarray]] = []
+
         for sym in symbols:
             df = frames.get(sym)
             if df is None:
                 continue
-            row = analyze_daily_stock(sym, df, cache.get(sym, {}))
-            if row:
-                stocks.append(row)
+            clean_df = df.dropna(subset=["Open", "High", "Low", "Close"]).copy()
+            if len(clean_df) < 25:
+                continue
+            o = clean_df["Open"].to_numpy(dtype=float)
+            h = clean_df["High"].to_numpy(dtype=float)
+            l = clean_df["Low"].to_numpy(dtype=float)
+            c = clean_df["Close"].to_numpy(dtype=float)
+            v = clean_df["Volume"].fillna(0.0).to_numpy(dtype=float)
+            i = len(clean_df) - 1
 
-        sector_boosts = compute_sector_boosts(stocks)
-        hot_sectors = {b["sector"] for b in sector_boosts}
-        for s in stocks:
-            if s["sector"] in hot_sectors:
-                s["swing"]["score"] = min(100, s["swing"]["score"] + 5)
-                if "Sector boost" not in s["swing"]["reasons"]:
-                    s["swing"]["reasons"] = (s["swing"]["reasons"] + ["Sector boost"])[:4]
+            ltp = float(c[i])
+            prev_c = float(c[i - 1]) if i >= 1 else ltp
+            if ltp <= 0:
+                continue
+            chg_pct = (ltp - prev_c) / prev_c * 100.0 if prev_c > 0 else 0.0
+            vol_avg = float(np.mean(v[max(0, i - 20) : i])) if i >= 20 else float(np.mean(v))
+            vol_ratio = (float(v[i]) / vol_avg) if vol_avg > 0 else 0.0
 
-        stocks.sort(key=lambda x: (x["swing"]["score"], x["score"], x["volRatio"]), reverse=True)
+            rsi_s = compute_rsi_series(pd.Series(c))
+            atr_s = compute_atr_series(pd.Series(h), pd.Series(l), pd.Series(c))
+            rsi = float(rsi_s.iloc[-1])
+            atr = float(atr_s.iloc[-1])
+            atr_pct = atr / ltp * 100.0
 
+            ema20 = float(pd.Series(c).ewm(span=20, adjust=False).mean().iloc[-1])
+            ema50 = float(pd.Series(c).ewm(span=50, adjust=False).mean().iloc[-1])
+            ema200 = float(pd.Series(c).ewm(span=200, adjust=False).mean().iloc[-1])
+            above_20, above_50, above_200 = ltp >= ema20, ltp >= ema50, ltp >= ema200
+
+            high_52w = float(np.max(h[max(0, i - 251) : i + 1]))
+            low_52w = float(np.min(l[max(0, i - 251) : i + 1]))
+            dist_52h = (ltp - high_52w) / high_52w * 100.0 if high_52w > 0 else 0.0
+            dist_52l = (ltp - low_52w) / low_52w * 100.0 if low_52w > 0 else 0.0
+            high_20d = float(np.max(h[max(0, i - 20) : i])) if i >= 20 else high_52w
+            breakout = bool(ltp > high_20d and vol_ratio >= 1.4)
+
+            patterns = detect_all_20_patterns_at(o, h, l, c, i)
+            bull_cnt = sum(1 for p in patterns if p in BULLISH_20_NAMES)
+            bear_cnt = sum(1 for p in patterns if p in BEARISH_20_NAMES)
+
+            meta = cache.get(sym, {})
+            pe, growth, roe = meta.get("pe"), meta.get("profitGrowth"), meta.get("roe")
+
+            score = min(100, int(
+                (10 if above_200 else 0) + (10 if above_50 else 0) + (8 if above_20 else 0)
+                + (15 if breakout else 0) + (12 if vol_ratio >= 2.0 else (6 if vol_ratio >= 1.5 else 0))
+                + (12 if bull_cnt > 0 else 0) + (10 if 45 <= rsi <= 70 else 0) + (8 if dist_52h >= -10 else 0)
+                + (6 if (growth is not None and growth > 15) else 0)
+                + (7 if (pe is not None and 5 < pe < 45 and (roe is None or roe >= 12)) else 0)
+            ))
+
+            row = {
+                "symbol": sym, "ltp": round(ltp, 2), "chgPct": round(chg_pct, 2),
+                "volRatio": round(vol_ratio, 2), "rsi": round(rsi, 1), "atrPct": round(atr_pct, 2),
+                "aboveEma20": above_20, "aboveEma50": above_50, "aboveEma200": above_200,
+                "high52w": round(high_52w, 2), "low52w": round(low_52w, 2),
+                "dist52h": round(dist_52h, 2), "dist52l": round(dist_52l, 2),
+                "breakout": breakout, "patterns": patterns,
+                "patternBias": bull_cnt - bear_cnt,
+                "sector": meta.get("sector") or "Other", "industry": meta.get("industry") or "Other",
+                "pe": pe, "profitGrowth": growth, "roe": roe, "mcapCr": meta.get("mcapCr"),
+                "score": score, "mode": "SWING",
+                "news": {"score": 0.0, "label": "Neutral", "headlines": []},
+                "ml": {"probUp5d": None, "signal": "Rule-Only", "model": "None"},
+                "swing": {
+                    "score": score,
+                    "tag": "Strong Swing" if score >= 72 else ("Accumulate" if score >= 55 else "Watch"),
+                    "horizon": "5–15 sessions",
+                    "stopLoss": round(max(0.01, ltp - 1.5 * atr), 2),
+                    "target1": round(ltp + 2.2 * atr, 2),
+                    "target2": round(ltp + 3.8 * atr, 2),
+                    "rr1": round((2.2 * atr) / max(0.01, 1.5 * atr), 1),
+                },
+            }
+            feat = np.array([
+                rsi, vol_ratio, chg_pct, atr_pct,
+                float(above_20), float(above_50), float(above_200),
+                float(bull_cnt - bear_cnt), 0.0,
+                float(pe or 0.0), float(growth or 0.0), float(roe or 0.0),
+            ], dtype=float)
+            stocks.append(row)
+            pending_records.append((sym, row, feat))
+
+        # Train ML model on historical 1D features and score current rows
+        ml_model = None
+        if HAS_SKLEARN:
+            X_tr, y_tr = build_ml_dataset(frames, cache)
+            if len(X_tr) >= 200 and len(np.unique(y_tr)) == 2:
+                ml_model = HistGradientBoostingClassifier(max_iter=120, learning_rate=0.06, max_depth=6, random_state=42)
+                ml_model.fit(X_tr, y_tr)
+
+        # Fetch news sentiment for top candidates + watchlist
+        stocks.sort(key=lambda x: x["score"], reverse=True)
+        news_targets = list(dict.fromkeys(DEFAULT_WATCHLIST + [s["symbol"] for s in stocks[: args.news_limit]]))
+        news_map: dict[str, dict[str, Any]] = {}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            futs = {pool.submit(fetch_news_sentiment, sym): sym for sym in news_targets}
+            for fut in concurrent.futures.as_completed(futs):
+                sym = futs[fut]
+                try:
+                    news_map[sym] = fut.result(timeout=8)
+                except Exception:
+                    news_map[sym] = {"score": 0.0, "label": "Neutral", "headlines": []}
+
+        # Apply ML probability + news adjustment to swing score
+        feat_lookup = {sym: feat for sym, _, feat in pending_records}
+        probs = (
+            ml_model.predict_proba(np.vstack([feat_lookup[s["symbol"]] for s in stocks]))[:, 1]
+            if ml_model is not None
+            else None
+        )
+        for idx, s in enumerate(stocks):
+            n = news_map.get(s["symbol"], {"score": 0.0, "label": "Neutral", "headlines": []})
+            s["news"] = n
+            prob = float(probs[idx]) if probs is not None else None
+            ml_sig = "ML Buy" if (prob is not None and prob >= 0.62) else ("ML Caution" if (prob is not None and prob <= 0.38) else ("ML Neutral" if prob is not None else "Rule-Only"))
+            s["ml"] = {"probUp5d": round(prob, 3) if prob is not None else None, "signal": ml_sig, "model": "HistGB-5d" if ml_model else "Fallback"}
+
+            ml_bonus = (prob - 0.5) * 30.0 if prob is not None else 0.0
+            news_bonus = float(n.get("score") or 0.0) * 10.0
+            pat_bonus = s["patternBias"] * 2.5
+            final_swing = max(0, min(100, int(round(s["score"] * 0.65 + 35 * 0.0 + ml_bonus + news_bonus + pat_bonus))))
+            s["swing"]["score"] = final_swing
+            s["swing"]["tag"] = "Strong Swing" if (final_swing >= 72 and s["rsi"] <= 78) else ("Accumulate" if final_swing >= 55 else ("Overbought Watch" if s["rsi"] > 78 else "Skip / Weak"))
+
+        stocks.sort(key=lambda x: (x["swing"]["score"], x["score"]), reverse=True)
         now_ist = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
-        payload = sanitize_json(
-            {
+        OUT_PATH.write_text(
+            json.dumps(sanitize_json({
                 "updatedAt": now_ist.strftime("%d %b %Y, %I:%M %p IST"),
                 "totalScanned": len(stocks),
-                "sectorBoosts": sector_boosts,
+                "patternCatalogCount": len(ALL_20_PATTERNS),
+                "sectorBoosts": [],
                 "stocks": stocks,
-            }
+            })),
+            encoding="utf-8",
         )
-        OUT_PATH.write_text(json.dumps(payload), encoding="utf-8")
-        print(f"Saved {len(stocks)} swing stocks to {OUT_PATH}")
+        print(f"Saved {len(stocks)} stocks with 20 patterns + ML + news to {OUT_PATH}")
     elif OUT_PATH.exists():
-        existing = json.loads(OUT_PATH.read_text(encoding="utf-8"))
-        stocks = existing.get("stocks", [])
+        stocks = json.loads(OUT_PATH.read_text(encoding="utf-8")).get("stocks", [])
 
     if args.mode in ("all", "intraday"):
-        top_swing_syms = [s["symbol"] for s in stocks[:25]]
-        intra_symbols = list(dict.fromkeys(DEFAULT_WATCHLIST + top_swing_syms))[: args.intraday_limit]
-        intraday_rows = scan_intraday_candidates(intra_symbols, batch_size=args.intraday_limit)
+        intra_syms = list(dict.fromkeys(DEFAULT_WATCHLIST + [s["symbol"] for s in stocks[:25]]))[: args.intraday_limit]
+        intra_rows = scan_intraday_candidates(intra_syms, batch_size=args.intraday_limit)
         now_ist = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
-        intra_payload = sanitize_json(
-            {
+        INTRA_OUT_PATH.write_text(
+            json.dumps(sanitize_json({
                 "updatedAt": now_ist.strftime("%d %b %Y, %I:%M %p IST"),
                 "timeframe": "5m",
-                "totalScanned": len(intraday_rows),
-                "stocks": intraday_rows,
-            }
+                "totalScanned": len(intra_rows),
+                "stocks": intra_rows,
+            })),
+            encoding="utf-8",
         )
-        INTRA_OUT_PATH.write_text(json.dumps(intra_payload), encoding="utf-8")
-        print(f"Saved {len(intraday_rows)} intraday candidates to {INTRA_OUT_PATH}")
+        print(f"Saved {len(intra_rows)} intraday rows to {INTRA_OUT_PATH}")
 
 
 if __name__ == "__main__":
