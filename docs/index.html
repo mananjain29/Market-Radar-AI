@@ -77,6 +77,10 @@
     .metric-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
     .tv-wrap { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
     .tv-link { display: inline-block; margin: 8px 0 2px; color: #60a5fa; font-size: 12px; text-decoration: none; }
+    @media (max-width: 600px) {
+      .kv-strip { grid-template-columns: repeat(2, 1fr); }
+      .grid-metrics { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -89,6 +93,8 @@
       <button class="btn-sm primary" id="modeSwingBtn" type="button" onclick="setMarketMode('SWING')">📈 Swing (1D • Bull/Short)</button>
       <button class="btn-sm" id="modeIntraBtn" type="button" onclick="setMarketMode('INTRADAY')">⚡ Intraday (VWAP/ATR)</button>
       <button class="btn-sm" id="refreshBtn" type="button" onclick="refreshAll()">🔄 Refresh</button>
+      <button class="btn-sm" id="runScanBtn" type="button" onclick="triggerCloudScan()">⚡ Run Scan</button>
+      <button class="btn-sm" id="tokenBtn" type="button" onclick="setGhToken()">🔑 Token</button>
     </div>
 
     <div class="panel">
@@ -134,12 +140,17 @@
       "Bearish Marubozu", "Bearish Harami", "Falling Three Methods"
     ];
 
+    const GH_OWNER = "mananjain29";
+    const GH_REPO = "Market-Radar-AI";
+    const GH_WORKFLOW = "scan-market.yml";
+    const GH_TOKEN_KEY = "gh_radar_pat";
+
     const VIEWS = [
       { id: "all", cat: "Core", label: "All A–Z", fn: () => true },
       { id: "bull_swing", cat: "Core", label: "Bull Swing", tone: "bull", fn: s => (s.swing?.side || "LONG_SWING") === "LONG_SWING" && (s.swing?.score ?? 0) >= 55 },
       { id: "short_swing", cat: "Core", label: "Short Swing", tone: "bear", fn: s => s.swing?.side === "SHORT_SWING" && (s.swing?.score ?? 0) >= 55 },
-      { id: "ml_buy", cat: "Core", label: "ML Buy (>=62%)", fn: s => (s.ml?.probUp5d ?? 0) >= 0.62 },
-      { id: "ml_caution", cat: "Core", label: "ML Caution (<=38%)", fn: s => s.ml?.probUp5d != null && s.ml.probUp5d <= 0.38 },
+      { id: "ml_buy", cat: "Core", label: "ML Buy (62%+)", fn: s => (s.ml?.probUp5d ?? 0) >= 0.62 },
+      { id: "ml_caution", cat: "Core", label: "ML Caution (38%-)", fn: s => s.ml?.probUp5d != null && s.ml.probUp5d <= 0.38 },
       { id: "news_bull", cat: "Core", label: "Bullish News", fn: s => (s.news?.score ?? 0) >= 0.25 },
       { id: "news_bear", cat: "Core", label: "Bearish News", fn: s => (s.news?.score ?? 0) <= -0.25 },
       { id: "watchlist", cat: "Core", label: "Watchlist", fn: s => WATCHLIST.includes(s.symbol) },
@@ -158,6 +169,23 @@
     let limit = 60;
 
     const fmt = (v, s = "") => (v === null || v === undefined || v === "" ? "—" : `${v}${s}`);
+
+    function getGhToken() {
+      return (localStorage.getItem(GH_TOKEN_KEY) || "").trim();
+    }
+
+    function setGhToken() {
+      const current = getGhToken();
+      const next = prompt(
+        "Paste fine-grained GitHub PAT (Actions: Read & write for Market-Radar-AI). Leave blank to clear:",
+        current
+      );
+      if (next === null) return;
+      const trimmed = next.trim();
+      if (trimmed) localStorage.setItem(GH_TOKEN_KEY, trimmed);
+      else localStorage.removeItem(GH_TOKEN_KEY);
+      alert(trimmed ? "Token saved on this device." : "Token cleared.");
+    }
 
     function initControls() {
       const cats = ["All", ...new Set(VIEWS.map(v => v.cat))];
@@ -223,7 +251,7 @@
           <div class="kv"><span>${isShort ? "Short Plan" : "Long Plan"}</span><b>SL ₹${fmt(sw.stopLoss)} • T1 ₹${fmt(sw.target1)}</b></div>
         </div>
         <div class="tags">
-          <span class="tag ${isShort ? "warn" : "breakout"}">${isShort ? "SL > LTP • T1 < LTP" : "R:R " + fmt(sw.rr1, "R")}</span>
+          <span class="tag ${isShort ? "warn" : "breakout"}">${isShort ? "SL above LTP • T1 below LTP" : "R:R " + fmt(sw.rr1, "R")}</span>
           <span class="tag">RSI ${fmt(s.rsi)}</span>
           ${patTags}
         </div>
@@ -357,27 +385,72 @@
       document.getElementById("modalContent").innerHTML = "";
     }
 
+    async function fetchJsonFresh(relPath) {
+      const url = `${relPath}?t=${Date.now()}&r=${Math.random().toString(36).slice(2, 7)}`;
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const txt = await res.text();
+      return JSON.parse(txt.replace(/\b-?Infinity\b|\bNaN\b/g, "null"));
+    }
+
     async function refreshAll() {
       const btn = document.getElementById("refreshBtn");
       btn.textContent = "⏳ Refreshing...";
       try {
-        const [r1, r2] = await Promise.all([
-          fetch("./market_data.json?t=" + Date.now()),
-          fetch("./intraday_watchlist.json?t=" + Date.now()).catch(() => null)
+        const [d1, d2] = await Promise.all([
+          fetchJsonFresh("./market_data.json").catch(() => null),
+          fetchJsonFresh("./intraday_watchlist.json").catch(() => null),
         ]);
-        if (r1 && r1.ok) {
-          DATA = JSON.parse((await r1.text()).replace(/\b-?Infinity\b|\bNaN\b/g, "null"));
+        if (d1) {
+          DATA = d1;
           document.getElementById("metaInfo").innerHTML =
-            `<b>${DATA.totalScanned || (DATA.stocks || []).length}</b> NSE • Snapshot<br>${DATA.updatedAt || ""}`;
+            `<b>${DATA.totalScanned || (DATA.stocks || []).length}</b> NSE • Fresh Read<br>${DATA.updatedAt || ""}`;
         }
-        if (r2 && r2.ok) {
-          INTRA_DATA = JSON.parse((await r2.text()).replace(/\b-?Infinity\b|\bNaN\b/g, "null"));
-        }
-        if (MARKET_MODE === "INTRADAY") renderIntraday(); else render();
+        if (d2) INTRA_DATA = d2;
+        if (MARKET_MODE === "INTRADAY") renderIntraday();
+        else render();
       } finally {
         btn.textContent = "🔄 Refresh";
       }
     }
+
+    async function triggerCloudScan() {
+      const token = getGhToken();
+      if (!token) {
+        setGhToken();
+        return;
+      }
+      const btn = document.getElementById("runScanBtn");
+      const mode = MARKET_MODE === "INTRADAY" ? "intraday" : "all";
+      btn.textContent = "⏳ Queuing...";
+      try {
+        const res = await fetch(
+          `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${GH_WORKFLOW}/dispatches`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/vnd.github+json",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ ref: "main", inputs: { mode } }),
+          }
+        );
+        if (res.status === 204) {
+          alert(`Queued ${mode} scan on GitHub Actions. Wait ~1–3 min, then tap 🔄 Refresh.`);
+        } else {
+          alert(`Trigger failed (HTTP ${res.status}). Check PAT permissions.`);
+        }
+      } catch (err) {
+        alert(`Network error: ${err.message}`);
+      } finally {
+        btn.textContent = "⚡ Run Scan";
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") refreshAll();
+    });
 
     initControls();
     refreshAll();
