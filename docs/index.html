@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>NSE Market Radar AI — Multi-Filter</title>
+  <title>NSE Market Radar AI — Swing &amp; Intraday</title>
   <style>
     :root {
       --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #f3f4f6;
@@ -11,7 +11,7 @@
       --amber: #f59e0b; --purple: #8b5cf6;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 44px; }
     header {
       position: sticky; top: 0; z-index: 20; background: rgba(11, 17, 32, 0.96);
       border-bottom: 1px solid var(--border); padding: 12px 14px;
@@ -20,7 +20,7 @@
     .brand { font-size: 16px; font-weight: 800; }
     .brand span { color: var(--green); }
     .meta { font-size: 11px; color: var(--muted); text-align: right; line-height: 1.35; }
-    main { padding: 12px; max-width: 840px; margin: 0 auto; }
+    main { padding: 12px; max-width: 860px; margin: 0 auto; }
     .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 12px; }
     .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
     .search-box, select, .btn-sm {
@@ -70,7 +70,7 @@
     .empty { text-align: center; color: var(--muted); padding: 32px 12px; font-size: 13px; }
     .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
     .modal-bg.open { display: flex; }
-    .modal { background: var(--card); width: 100%; max-width: 840px; max-height: 92vh; border-radius: 16px 16px 0 0; overflow-y: auto; padding: 16px; border-top: 1px solid var(--border); }
+    .modal { background: var(--card); width: 100%; max-width: 860px; max-height: 92vh; border-radius: 16px 16px 0 0; overflow-y: auto; padding: 16px; border-top: 1px solid var(--border); }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .close-btn { background: #1f2937; color: #fff; border: none; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
     .grid-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
@@ -86,15 +86,22 @@
     <div class="meta" id="metaInfo">Loading scan...</div>
   </header>
   <main>
+    <div class="controls">
+      <button class="btn-sm primary" id="modeSwingBtn" type="button" onclick="setMarketMode('SWING')">📈 Swing (1D • 52 Filters)</button>
+      <button class="btn-sm" id="modeIntraBtn" type="button" onclick="setMarketMode('INTRADAY')">⚡ Intraday (5m VWAP)</button>
+      <button class="btn-sm" id="refreshBtn" type="button" onclick="refreshAll()">🔄 Refresh</button>
+    </div>
+
     <div class="panel">
       <div class="controls">
         <input class="search-box" id="qInput" type="text" placeholder="Search symbol, sector, or industry..." />
         <select id="catSelect"></select>
         <select id="modeSelect">
-          <option value="AND">Match: ALL selected (AND)</option>
-          <option value="OR">Match: ANY selected (OR)</option>
+          <option value="AND">Match: ALL (AND)</option>
+          <option value="OR">Match: ANY (OR)</option>
         </select>
         <select id="sortSelect">
+          <option value="swing">Sort: Swing Prediction</option>
           <option value="score">Sort: Conviction Score</option>
           <option value="az">Sort: A–Z</option>
           <option value="chg">Sort: % Change</option>
@@ -104,53 +111,56 @@
           <option value="pe_asc">Sort: P/E Low → High</option>
           <option value="mcap_desc">Sort: Market Cap</option>
         </select>
-        <button class="btn-sm warn" id="clearBtn" type="button">Clear Filters</button>
+        <button class="btn-sm warn" id="clearBtn" type="button">Clear</button>
       </div>
       <div class="view-bar" id="viewBar"></div>
       <div class="active-bar" id="activeBar"></div>
     </div>
+
     <div id="boostsArea"></div>
     <div id="listArea"></div>
+    <div id="intraArea" style="display:none;"></div>
   </main>
+
   <div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
     <div class="modal" id="modalContent"></div>
   </div>
+
   <script>
     const WATCHLIST = ["ADANIPOWER", "TRUALT", "HPCL", "ZYDUSLIFE", "IDEA", "JUSTDIAL", "LICI", "RELIANCE", "TCS", "HDFCBANK", "SBIN"];
     const VIEWS = [
-      { id: "v01", cat: "Radar", label: "01 Top Conviction", fn: s => (s.score??0) >= 60 },
-      { id: "v02", cat: "Radar", label: "02 Sector Boost", fn: s => (DATA.sectorBoosts||[]).some(b => b.sector === s.sector) },
-      { id: "v03", cat: "Radar", label: "03 Sector Laggards", fn: s => (DATA.sectorBoosts||[]).some(b => b.sector === s.sector) && s.aboveEma50 && (s.chgPct??99) <= 1.5 },
+      { id: "v51", cat: "Swing", label: "51 Best Swing", fn: s => (s.swing?.score ?? 0) >= 65 && (s.rsi ?? 0) <= 78 },
+      { id: "v52", cat: "Swing", label: "52 Swing R:R 2.0+", fn: s => (s.swing?.rr1 ?? 0) >= 2.0 && (s.swing?.score ?? 0) >= 55 },
+      { id: "v01", cat: "Radar", label: "01 Top Conviction", fn: s => (s.score ?? 0) >= 60 },
+      { id: "v02", cat: "Radar", label: "02 Sector Boost", fn: s => (DATA.sectorBoosts || []).some(b => b.sector === s.sector) },
+      { id: "v03", cat: "Radar", label: "03 Sector Laggards", fn: s => (DATA.sectorBoosts || []).some(b => b.sector === s.sector) && s.aboveEma50 && (s.chgPct ?? 99) <= 1.5 },
       { id: "v04", cat: "Radar", label: "04 Watchlist", fn: s => WATCHLIST.includes(s.symbol) },
-      { id: "v05", cat: "Radar", label: "05 A–Z All", fn: s => true },
-      { id: "v06", cat: "Radar", label: "06 Score 70+", fn: s => (s.score??0) >= 70 },
-      { id: "v07", cat: "Radar", label: "07 Score 55–69", fn: s => (s.score??0) >= 55 && (s.score??0) < 70 },
+      { id: "v05", cat: "Radar", label: "05 A–Z All", fn: () => true },
+      { id: "v06", cat: "Radar", label: "06 Score 70+", fn: s => (s.score ?? 0) >= 70 },
+      { id: "v07", cat: "Radar", label: "07 Score 55–69", fn: s => (s.score ?? 0) >= 55 && (s.score ?? 0) < 70 },
       { id: "v08", cat: "Radar", label: "08 Known Sector", fn: s => s.sector && s.sector !== "Other" },
       { id: "v09", cat: "Radar", label: "09 Uncached Sector", fn: s => !s.sector || s.sector === "Other" },
-      { id: "v10", cat: "Radar", label: "10 Multi-Signal", fn: s => s.breakout && (s.patterns||[]).length > 0 && s.aboveEma200 },
-
-      { id: "v11", cat: "Patterns", label: "11 Any Pattern", fn: s => (s.patterns||[]).length > 0 },
-      { id: "v12", cat: "Patterns", label: "12 Morning Star", fn: s => (s.patterns||[]).includes("Morning Star") },
-      { id: "v13", cat: "Patterns", label: "13 Bullish Engulfing", fn: s => (s.patterns||[]).includes("Bullish Engulfing") },
-      { id: "v14", cat: "Patterns", label: "14 Hammer", fn: s => (s.patterns||[]).includes("Hammer") },
-      { id: "v15", cat: "Patterns", label: "15 Piercing Line", fn: s => (s.patterns||[]).includes("Piercing Line") },
-      { id: "v16", cat: "Patterns", label: "16 3 White Soldiers", fn: s => (s.patterns||[]).includes("Three White Soldiers") },
-      { id: "v17", cat: "Patterns", label: "17 Inside Bar", fn: s => (s.patterns||[]).includes("Inside Bar") },
-      { id: "v18", cat: "Patterns", label: "18 Doji", fn: s => (s.patterns||[]).includes("Doji") },
-      { id: "v19", cat: "Patterns", label: "19 Dual Pattern", fn: s => (s.patterns||[]).length >= 2 },
-      { id: "v20", cat: "Patterns", label: "20 Pattern + Vol 2x", fn: s => (s.patterns||[]).length > 0 && (s.volRatio??0) >= 2 },
-
+      { id: "v10", cat: "Radar", label: "10 Multi-Signal", fn: s => s.breakout && (s.patterns || []).length > 0 && s.aboveEma200 },
+      { id: "v11", cat: "Patterns", label: "11 Any Pattern", fn: s => (s.patterns || []).length > 0 },
+      { id: "v12", cat: "Patterns", label: "12 Morning Star", fn: s => (s.patterns || []).includes("Morning Star") },
+      { id: "v13", cat: "Patterns", label: "13 Bullish Engulfing", fn: s => (s.patterns || []).includes("Bullish Engulfing") },
+      { id: "v14", cat: "Patterns", label: "14 Hammer", fn: s => (s.patterns || []).includes("Hammer") },
+      { id: "v15", cat: "Patterns", label: "15 Piercing Line", fn: s => (s.patterns || []).includes("Piercing Line") },
+      { id: "v16", cat: "Patterns", label: "16 3 White Soldiers", fn: s => (s.patterns || []).includes("Three White Soldiers") },
+      { id: "v17", cat: "Patterns", label: "17 Inside Bar", fn: s => (s.patterns || []).includes("Inside Bar") },
+      { id: "v18", cat: "Patterns", label: "18 Doji", fn: s => (s.patterns || []).includes("Doji") },
+      { id: "v19", cat: "Patterns", label: "19 Dual Pattern", fn: s => (s.patterns || []).length >= 2 },
+      { id: "v20", cat: "Patterns", label: "20 Pattern + Vol 2x", fn: s => (s.patterns || []).length > 0 && (s.volRatio ?? 0) >= 2 },
       { id: "v21", cat: "Breakouts", label: "21 20D Breakout", fn: s => Boolean(s.breakout) },
-      { id: "v22", cat: "Breakouts", label: "22 52W High <=1%", fn: s => (s.dist52h??-999) >= -1 },
-      { id: "v23", cat: "Breakouts", label: "23 Near 52W High", fn: s => (s.dist52h??-999) >= -5 },
-      { id: "v24", cat: "Breakouts", label: "24 Near 52W Low", fn: s => (s.dist52l??999) <= 10 },
-      { id: "v25", cat: "Breakouts", label: "25 Drawdown <-40%", fn: s => (s.dist52h??0) <= -40 },
-      { id: "v26", cat: "Breakouts", label: "26 Vol 5x+", fn: s => (s.volRatio??0) >= 5 },
-      { id: "v27", cat: "Breakouts", label: "27 Vol 2.5x+", fn: s => (s.volRatio??0) >= 2.5 },
-      { id: "v28", cat: "Breakouts", label: "28 Dry Vol <0.3x", fn: s => (s.volRatio??99) < 0.3 },
-      { id: "v29", cat: "Breakouts", label: "29 Gainers >0%", fn: s => (s.chgPct??0) > 0 },
-      { id: "v30", cat: "Breakouts", label: "30 Losers <0%", fn: s => (s.chgPct??0) < 0 },
-
+      { id: "v22", cat: "Breakouts", label: "22 52W High <=1%", fn: s => (s.dist52h ?? -999) >= -1 },
+      { id: "v23", cat: "Breakouts", label: "23 Near 52W High", fn: s => (s.dist52h ?? -999) >= -5 },
+      { id: "v24", cat: "Breakouts", label: "24 Near 52W Low", fn: s => (s.dist52l ?? 999) <= 10 },
+      { id: "v25", cat: "Breakouts", label: "25 Drawdown <-40%", fn: s => (s.dist52h ?? 0) <= -40 },
+      { id: "v26", cat: "Breakouts", label: "26 Vol 5x+", fn: s => (s.volRatio ?? 0) >= 5 },
+      { id: "v27", cat: "Breakouts", label: "27 Vol 2.5x+", fn: s => (s.volRatio ?? 0) >= 2.5 },
+      { id: "v28", cat: "Breakouts", label: "28 Dry Vol <0.3x", fn: s => (s.volRatio ?? 99) < 0.3 },
+      { id: "v29", cat: "Breakouts", label: "29 Gainers >0%", fn: s => (s.chgPct ?? 0) > 0 },
+      { id: "v30", cat: "Breakouts", label: "30 Losers <0%", fn: s => (s.chgPct ?? 0) < 0 },
       { id: "v31", cat: "Technicals", label: "31 RSI 45–68", fn: s => s.rsi != null && s.rsi >= 45 && s.rsi <= 68 },
       { id: "v32", cat: "Technicals", label: "32 RSI <=30", fn: s => s.rsi != null && s.rsi <= 30 },
       { id: "v33", cat: "Technicals", label: "33 RSI 75+", fn: s => s.rsi != null && s.rsi >= 75 },
@@ -158,23 +168,24 @@
       { id: "v35", cat: "Technicals", label: "35 >200 EMA Only", fn: s => s.aboveEma200 && !s.aboveEma20 },
       { id: "v36", cat: "Technicals", label: "36 Below All EMA", fn: s => !s.aboveEma20 && !s.aboveEma50 && !s.aboveEma200 },
       { id: "v37", cat: "Technicals", label: "37 Reclaim 20 EMA", fn: s => s.aboveEma20 && !s.aboveEma200 },
-      { id: "v38", cat: "Technicals", label: "38 Oversold Bounce", fn: s => s.rsi != null && s.rsi <= 35 && (s.chgPct??0) > 0 },
+      { id: "v38", cat: "Technicals", label: "38 Oversold Bounce", fn: s => s.rsi != null && s.rsi <= 35 && (s.chgPct ?? 0) > 0 },
       { id: "v39", cat: "Technicals", label: "39 Breakout RSI<=70", fn: s => s.breakout && s.rsi != null && s.rsi <= 70 },
-      { id: "v40", cat: "Technicals", label: "40 2x Off 52W Low", fn: s => (s.dist52l??0) >= 100 },
-
-      { id: "v41", cat: "Fundamentals", label: "41 GARP", fn: s => s.pe != null && s.pe > 0 && s.pe < 30 && (s.profitGrowth??0) > 20 },
+      { id: "v40", cat: "Technicals", label: "40 2x Off 52W Low", fn: s => (s.dist52l ?? 0) >= 100 },
+      { id: "v41", cat: "Fundamentals", label: "41 GARP", fn: s => s.pe != null && s.pe > 0 && s.pe < 30 && (s.profitGrowth ?? 0) > 20 },
       { id: "v42", cat: "Fundamentals", label: "42 P/E <=15", fn: s => s.pe != null && s.pe > 0 && s.pe <= 15 },
-      { id: "v43", cat: "Fundamentals", label: "43 Growth 50%+", fn: s => (s.profitGrowth??0) >= 50 },
-      { id: "v44", cat: "Fundamentals", label: "44 ROE 20%+", fn: s => (s.roe??0) >= 20 },
-      { id: "v45", cat: "Fundamentals", label: "45 MCap 20k Cr+", fn: s => (s.mcapCr??0) >= 20000 },
-      { id: "v46", cat: "Fundamentals", label: "46 MCap 5k–20k Cr", fn: s => (s.mcapCr??0) >= 5000 && (s.mcapCr??0) < 20000 },
+      { id: "v43", cat: "Fundamentals", label: "43 Growth 50%+", fn: s => (s.profitGrowth ?? 0) >= 50 },
+      { id: "v44", cat: "Fundamentals", label: "44 ROE 20%+", fn: s => (s.roe ?? 0) >= 20 },
+      { id: "v45", cat: "Fundamentals", label: "45 MCap 20k Cr+", fn: s => (s.mcapCr ?? 0) >= 20000 },
+      { id: "v46", cat: "Fundamentals", label: "46 MCap 5k–20k Cr", fn: s => (s.mcapCr ?? 0) >= 5000 && (s.mcapCr ?? 0) < 20000 },
       { id: "v47", cat: "Fundamentals", label: "47 MCap <5k Cr", fn: s => s.mcapCr != null && s.mcapCr < 5000 },
       { id: "v48", cat: "Fundamentals", label: "48 Profit Drop", fn: s => s.profitGrowth != null && s.profitGrowth < 0 },
-      { id: "v49", cat: "Fundamentals", label: "49 Price <₹50", fn: s => (s.ltp??999999) < 50 },
-      { id: "v50", cat: "Fundamentals", label: "50 Price >₹5,000", fn: s => (s.ltp??0) > 5000 }
+      { id: "v49", cat: "Fundamentals", label: "49 Price <₹50", fn: s => (s.ltp ?? 999999) < 50 },
+      { id: "v50", cat: "Fundamentals", label: "50 Price >₹5,000", fn: s => (s.ltp ?? 0) > 5000 }
     ];
 
     let DATA = { stocks: [], sectorBoosts: [], updatedAt: "", totalScanned: 0 };
+    let INTRA_DATA = { stocks: [], updatedAt: "", totalScanned: 0 };
+    let MARKET_MODE = "SWING";
     let selectedIds = new Set(["v05"]);
     let activeCat = "All";
     let limit = 60;
@@ -184,7 +195,7 @@
     function initControls() {
       const cats = ["All", ...new Set(VIEWS.map(v => v.cat))];
       const catSel = document.getElementById("catSelect");
-      catSel.innerHTML = cats.map(c => `<option value="${c}">${c === "All" ? "All 50 Views" : c}</option>`).join("");
+      catSel.innerHTML = cats.map(c => `<option value="${c}">${c === "All" ? "All Views" : c}</option>`).join("");
       catSel.onchange = () => { activeCat = catSel.value; renderViewBar(); };
       document.getElementById("qInput").oninput = () => { limit = 60; render(); };
       document.getElementById("modeSelect").onchange = () => { limit = 60; render(); };
@@ -197,6 +208,18 @@
         render();
       };
       renderViewBar();
+    }
+
+    function setMarketMode(mode) {
+      MARKET_MODE = mode;
+      document.getElementById("modeSwingBtn").className = mode === "SWING" ? "btn-sm primary" : "btn-sm";
+      document.getElementById("modeIntraBtn").className = mode === "INTRADAY" ? "btn-sm primary" : "btn-sm";
+      document.querySelector(".panel").style.display = mode === "SWING" ? "block" : "none";
+      document.getElementById("boostsArea").style.display = mode === "SWING" ? "block" : "none";
+      document.getElementById("listArea").style.display = mode === "SWING" ? "block" : "none";
+      document.getElementById("intraArea").style.display = mode === "INTRADAY" ? "block" : "none";
+      if (mode === "INTRADAY") renderIntraday();
+      else render();
     }
 
     function renderViewBar() {
@@ -223,35 +246,40 @@
     function boostHtml(b) {
       return `<div class="boost-card">
         <div class="boost-header"><div class="boost-title">🔥 ${b.sector}</div><div class="boost-badge">${b.moverCount}/${b.totalTracked} Movers • Avg ${b.avgChg >= 0 ? "+" : ""}${b.avgChg}%</div></div>
-        <div class="boost-row"><strong>Leaders:</strong> ${(b.leaders||[]).join(", ") || "—"} • <strong>Laggards:</strong> ${(b.laggards||[]).join(", ") || "None"}</div>
+        <div class="boost-row"><strong>Leaders:</strong> ${(b.leaders || []).join(", ") || "—"} • <strong>Laggards:</strong> ${(b.laggards || []).join(", ") || "None"}</div>
       </div>`;
     }
 
     function cardHtml(s) {
       const chg = Number(s.chgPct ?? 0);
       const cls = chg >= 0 ? "pos" : "neg";
-      const ema = `${s.aboveEma20?"20✓":"20✕"} ${s.aboveEma50?"50✓":"50✕"} ${s.aboveEma200?"200✓":"200✕"}`;
+      const sw = s.swing || {};
+      const ema = `${s.aboveEma20 ? "20✓" : "20✕"} ${s.aboveEma50 ? "50✓" : "50✕"} ${s.aboveEma200 ? "200✓" : "200✕"}`;
       const warn = s.rsi != null && s.rsi >= 75 ? `<span class="tag warn">RSI ${s.rsi} Hot</span>` : "";
       const bo = s.breakout ? `<span class="tag breakout">20D Breakout</span>` : "";
-      const vol = (s.volRatio??0) >= 2 ? `<span class="tag vol">Vol ${s.volRatio}x</span>` : "";
-      const pats = (s.patterns||[]).map(p => `<span class="tag pattern">${p}</span>`).join("");
+      const vol = (s.volRatio ?? 0) >= 2 ? `<span class="tag vol">Vol ${s.volRatio}x</span>` : "";
+      const pats = (s.patterns || []).map(p => `<span class="tag pattern">${p}</span>`).join("");
+      const swingTags = sw.score != null
+        ? `<span class="tag breakout">Swing ${sw.score} • ${sw.tag || "—"}</span><span class="tag">SL ₹${fmt(sw.stopLoss)} • T1 ₹${fmt(sw.target1)} (${fmt(sw.rr1, "R")})</span>`
+        : "";
       return `<div class="stock-card" onclick="openStock('${s.symbol}')">
         <div class="stock-top">
-          <div><div class="sym">${s.symbol}</div><div class="sec-sub">${s.sector||"Other"} • ${s.industry||"NSE Equity"}</div></div>
-          <div class="price-box"><div class="ltp">₹${fmt(s.ltp)}</div><div class="chg ${cls}">${chg>=0?"+":""}${chg}%</div></div>
+          <div><div class="sym">${s.symbol}</div><div class="sec-sub">${s.sector || "Other"} • ${s.industry || "NSE Equity"}</div></div>
+          <div class="price-box"><div class="ltp">₹${fmt(s.ltp)}</div><div class="chg ${cls}">${chg >= 0 ? "+" : ""}${chg}%</div></div>
         </div>
         <div class="kv-strip">
           <div class="kv"><span>P/E</span><b>${fmt(s.pe)}</b></div>
-          <div class="kv"><span>Profit Gr</span><b>${s.profitGrowth!=null?s.profitGrowth+"%":"—"}</b></div>
-          <div class="kv"><span>ROE / MCap</span><b>${s.roe!=null?s.roe+"%":"—"} / ${s.mcapCr?Math.round(s.mcapCr)+"Cr":"—"}</b></div>
+          <div class="kv"><span>Profit Gr</span><b>${s.profitGrowth != null ? s.profitGrowth + "%" : "—"}</b></div>
+          <div class="kv"><span>ROE / MCap</span><b>${s.roe != null ? s.roe + "%" : "—"} / ${s.mcapCr ? Math.round(s.mcapCr) + "Cr" : "—"}</b></div>
           <div class="kv"><span>EMA Trend</span><b>${ema}</b></div>
         </div>
         <div class="tags">
-          <span class="tag score">Score ${s.score??0}/100</span>
+          ${swingTags}
+          <span class="tag score">Score ${s.score ?? 0}/100</span>
           <span class="tag">RSI ${fmt(s.rsi)}</span>
-          <span class="tag">Vol ${fmt(s.volRatio,"x")}</span>
-          <span class="tag">52H ${fmt(s.dist52h,"%")}</span>
-          <span class="tag">52L +${fmt(s.dist52l,"%")}</span>
+          <span class="tag">Vol ${fmt(s.volRatio, "x")}</span>
+          <span class="tag">52H ${fmt(s.dist52h, "%")}</span>
+          <span class="tag">52L +${fmt(s.dist52l, "%")}</span>
           ${bo}${vol}${warn}${pats}
         </div>
       </div>`;
@@ -276,19 +304,20 @@
           : (mode === "AND" ? activeViews.every(v => v.fn(s)) : activeViews.some(v => v.fn(s)));
         if (!matches) return false;
         if (!q) return true;
-        return (s.symbol||"").toUpperCase().includes(q) || (s.sector||"").toUpperCase().includes(q) || (s.industry||"").toUpperCase().includes(q);
+        return (s.symbol || "").toUpperCase().includes(q) || (s.sector || "").toUpperCase().includes(q) || (s.industry || "").toUpperCase().includes(q);
       });
 
-      if (sortMode === "az") list = [...list].sort((a,b) => (a.symbol||"").localeCompare(b.symbol||""));
-      else if (sortMode === "chg") list = [...list].sort((a,b) => (b.chgPct??-999)-(a.chgPct??-999));
-      else if (sortMode === "vol") list = [...list].sort((a,b) => (b.volRatio??-1)-(a.volRatio??-1));
-      else if (sortMode === "rsi_asc") list = [...list].sort((a,b) => (a.rsi??999)-(b.rsi??999));
-      else if (sortMode === "rsi_desc") list = [...list].sort((a,b) => (b.rsi??-1)-(a.rsi??-1));
-      else if (sortMode === "pe_asc") list = [...list].sort((a,b) => (a.pe??999999)-(b.pe??999999));
-      else if (sortMode === "mcap_desc") list = [...list].sort((a,b) => (b.mcapCr??-1)-(a.mcapCr??-1));
-      else list = [...list].sort((a,b) => (b.score??0)-(a.score??0));
+      if (sortMode === "az") list = [...list].sort((a, b) => (a.symbol || "").localeCompare(b.symbol || ""));
+      else if (sortMode === "chg") list = [...list].sort((a, b) => (b.chgPct ?? -999) - (a.chgPct ?? -999));
+      else if (sortMode === "vol") list = [...list].sort((a, b) => (b.volRatio ?? -1) - (a.volRatio ?? -1));
+      else if (sortMode === "rsi_asc") list = [...list].sort((a, b) => (a.rsi ?? 999) - (b.rsi ?? 999));
+      else if (sortMode === "rsi_desc") list = [...list].sort((a, b) => (b.rsi ?? -1) - (a.rsi ?? -1));
+      else if (sortMode === "pe_asc") list = [...list].sort((a, b) => (a.pe ?? 999999) - (b.pe ?? 999999));
+      else if (sortMode === "mcap_desc") list = [...list].sort((a, b) => (b.mcapCr ?? -1) - (a.mcapCr ?? -1));
+      else if (sortMode === "score") list = [...list].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+      else list = [...list].sort((a, b) => (b.swing?.score ?? b.score ?? 0) - (a.swing?.score ?? a.score ?? 0));
 
-      document.getElementById("boostsArea").innerHTML = (selectedIds.has("v02") || selectedIds.has("v03")) && (DATA.sectorBoosts||[]).length
+      document.getElementById("boostsArea").innerHTML = (selectedIds.has("v02") || selectedIds.has("v03")) && (DATA.sectorBoosts || []).length
         ? `<div class="section-title">Sector Boost Anomalies</div>` + DATA.sectorBoosts.map(boostHtml).join("")
         : "";
 
@@ -298,37 +327,61 @@
         : "";
       document.getElementById("listArea").innerHTML =
         `<div class="section-title">${mode} Matches (${slice.length} of ${list.length})</div>` +
-        (slice.map(cardHtml).join("") || `<div class="empty">No stocks match this filter combination. Try switching to OR or clearing one filter.</div>`) + more;
+        (slice.map(cardHtml).join("") || `<div class="empty">No stocks match this filter combination.</div>`) + more;
+    }
+
+    function renderIntraday() {
+      const rows = INTRA_DATA.stocks || [];
+      const head = `<div class="section-title">Intraday 5m VWAP Watchlist (${rows.length}) • ${INTRA_DATA.updatedAt || "Pending scan"}</div>`;
+      if (!rows.length) {
+        document.getElementById("intraArea").innerHTML = head + `<div class="empty">No intraday_watchlist.json rows yet.</div>`;
+        return;
+      }
+      document.getElementById("intraArea").innerHTML = head + rows.map(r => {
+        const cls = r.bias === "LONG_INTRADAY" ? "pos" : (r.bias === "SHORT_INTRADAY" ? "neg" : "");
+        return `<div class="stock-card" onclick="openStock('${r.symbol}')">
+          <div class="stock-top">
+            <div><div class="sym">${r.symbol}</div><div class="sec-sub">VWAP ₹${fmt(r.vwap)} (${r.aboveVwap ? "Above ✓" : "Below ✕"}) • RSI 5m ${fmt(r.rsi5m)}</div></div>
+            <div class="price-box"><div class="ltp">₹${fmt(r.ltp)}</div><div class="chg ${cls}">${r.bias}</div></div>
+          </div>
+          <div class="tags">
+            <span class="tag vol">Burst ${fmt(r.volBurst, "x")}</span>
+            <span class="tag">SL ₹${fmt(r.sl)}</span>
+            <span class="tag breakout">T1 ₹${fmt(r.target1)}</span>
+            <span class="tag score">T2 ₹${fmt(r.target2)}</span>
+          </div>
+        </div>`;
+      }).join("");
     }
 
     function openStock(symbol) {
-      const s = (DATA.stocks||[]).find(x => x.symbol === symbol);
+      const s = (DATA.stocks || []).find(x => x.symbol === symbol);
       if (!s) return;
       const chg = Number(s.chgPct ?? 0);
       const cls = chg >= 0 ? "pos" : "neg";
+      const sw = s.swing || {};
       document.getElementById("modalContent").innerHTML = `
         <div class="modal-head">
           <div>
-            <div style="font-size:18px;font-weight:800">${s.symbol} <span style="font-size:13px" class="${cls}">₹${fmt(s.ltp)} (${chg>=0?"+":""}${chg}%)</span></div>
-            <div style="font-size:12px;color:var(--muted)">${s.sector||"Other"} • ${s.industry||"NSE Equity"}</div>
+            <div style="font-size:18px;font-weight:800">${s.symbol} <span style="font-size:13px" class="${cls}">₹${fmt(s.ltp)} (${chg >= 0 ? "+" : ""}${chg}%)</span></div>
+            <div style="font-size:12px;color:var(--muted)">${s.sector || "Other"} • ${s.industry || "NSE Equity"}</div>
           </div>
           <button class="close-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="tags">
-          <span class="tag score">Score ${s.score??0}/100</span>
-          ${s.breakout?'<span class="tag breakout">20D Breakout</span>':''}
-          ${(s.patterns||[]).map(p=>`<span class="tag pattern">${p}</span>`).join("")}
+          ${sw.score != null ? `<span class="tag breakout">Swing ${sw.score}/100 • ${sw.tag} • SL ₹${fmt(sw.stopLoss)} • T1 ₹${fmt(sw.target1)} • T2 ₹${fmt(sw.target2)} (${fmt(sw.rr1, "R")})</span>` : ""}
+          ${(s.patterns || []).map(p => `<span class="tag pattern">${p}</span>`).join("")}
         </div>
         <div class="grid-metrics">
           <div class="metric"><div class="metric-label">P/E Ratio</div><div class="metric-val">${fmt(s.pe)}</div></div>
-          <div class="metric"><div class="metric-label">Profit Growth</div><div class="metric-val">${s.profitGrowth!=null?s.profitGrowth+"%":"—"}</div></div>
-          <div class="metric"><div class="metric-label">ROE</div><div class="metric-val">${s.roe!=null?s.roe+"%":"—"}</div></div>
+          <div class="metric"><div class="metric-label">Profit Growth</div><div class="metric-val">${s.profitGrowth != null ? s.profitGrowth + "%" : "—"}</div></div>
+          <div class="metric"><div class="metric-label">ROE</div><div class="metric-val">${s.roe != null ? s.roe + "%" : "—"}</div></div>
           <div class="metric"><div class="metric-label">RSI (14)</div><div class="metric-val">${fmt(s.rsi)}</div></div>
-          <div class="metric"><div class="metric-label">Volume Ratio</div><div class="metric-val">${fmt(s.volRatio,"x")}</div></div>
-          <div class="metric"><div class="metric-label">Market Cap</div><div class="metric-val">${s.mcapCr?"₹"+Math.round(s.mcapCr)+" Cr":"—"}</div></div>
-          <div class="metric"><div class="metric-label">52W High</div><div class="metric-val">₹${fmt(s.high52w)} (${fmt(s.dist52h,"%")})</div></div>
-          <div class="metric"><div class="metric-label">52W Low</div><div class="metric-val">₹${fmt(s.low52w)} (+${fmt(s.dist52l,"%")})</div></div>
-          <div class="metric"><div class="metric-label">EMA 20/50/200</div><div class="metric-val">${s.aboveEma20?"20✓":"20✕"} ${s.aboveEma50?"50✓":"50✕"} ${s.aboveEma200?"200✓":"200✕"}</div></div>
+          <div class="metric"><div class="metric-label">Volume Ratio</div><div class="metric-val">${fmt(s.volRatio, "x")}</div></div>
+          <div class="metric"><div class="metric-label">Market Cap</div><div class="metric-val">${s.mcapCr ? "₹" + Math.round(s.mcapCr) + " Cr" : "—"}</div></div>
+          <div class="metric"><div class="metric-label">52W High</div><div class="metric-val">₹${fmt(s.high52w)} (${fmt(s.dist52h, "%")})</div></div>
+          <div class="metric"><div class="metric-label">52W Low</div><div class="metric-val">₹${fmt(s.low52w)} (+${fmt(s.dist52l, "%")})</div></div>
+          <div class="metric"><div class="metric-label">EMA 20/50/200</div><div class="metric-val">${s.aboveEma20 ? "20✓" : "20✕"} ${s.aboveEma50 ? "50✓" : "50✕"} ${s.aboveEma200 ? "200✓" : "200✕"}</div></div>
         </div>
         <div id="tvChart">
           <iframe src="https://s.tradingview.com/widgetembed/?symbol=NSE%3A${encodeURIComponent(s.symbol)}&interval=D&theme=dark&style=1&locale=en&hide_side_toolbar=1&allow_symbol_change=0" style="width:100%;height:100%;border:none;"></iframe>
@@ -342,19 +395,31 @@
       document.getElementById("modalContent").innerHTML = "";
     }
 
-    initControls();
-    (async () => {
+    async function refreshAll() {
+      const btn = document.getElementById("refreshBtn");
+      btn.textContent = "⏳ Refreshing...";
       try {
-        const res = await fetch("./market_data.json?t=" + Date.now());
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const clean = (await res.text()).replace(/\b-?Infinity\b|\bNaN\b/g, "null");
-        DATA = JSON.parse(clean);
-        document.getElementById("metaInfo").innerHTML = `<b>${DATA.totalScanned || (DATA.stocks||[]).length}</b> NSE Stocks<br>${DATA.updatedAt || ""}`;
-        render();
-      } catch (e) {
-        document.getElementById("listArea").innerHTML = `<div class="empty">Error: <b>${e.message}</b></div>`;
+        const [r1, r2] = await Promise.all([
+          fetch("./market_data.json?t=" + Date.now()),
+          fetch("./intraday_watchlist.json?t=" + Date.now()).catch(() => null)
+        ]);
+        if (r1 && r1.ok) {
+          DATA = JSON.parse((await r1.text()).replace(/\b-?Infinity\b|\bNaN\b/g, "null"));
+          document.getElementById("metaInfo").innerHTML =
+            `<b>${DATA.totalScanned || (DATA.stocks || []).length}</b> NSE Stocks<br>${DATA.updatedAt || ""}`;
+        }
+        if (r2 && r2.ok) {
+          INTRA_DATA = JSON.parse((await r2.text()).replace(/\b-?Infinity\b|\bNaN\b/g, "null"));
+        }
+        if (MARKET_MODE === "INTRADAY") renderIntraday();
+        else render();
+      } finally {
+        btn.textContent = "🔄 Refresh";
       }
-    })();
+    }
+
+    initControls();
+    refreshAll();
   </script>
 </body>
 </html>
