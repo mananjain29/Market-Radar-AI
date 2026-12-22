@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>NSE Market Radar AI — 20 Patterns, ML &amp; News</title>
+  <title>NSE Market Radar AI — Swing &amp; Intraday</title>
   <style>
     :root {
       --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #f3f4f6;
@@ -75,18 +75,19 @@
     .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
     .metric-label { font-size: 10px; color: var(--muted); }
     .metric-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
-    #tvChart { width: 100%; height: 340px; border-radius: 10px; overflow: hidden; margin-top: 10px; border: 1px solid var(--border); }
+    .tv-wrap { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .tv-link { display: inline-block; margin: 8px 0 2px; color: #60a5fa; font-size: 12px; text-decoration: none; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">NSE <span>Radar AI</span></div>
-    <div class="meta" id="metaInfo">Loading scan...</div>
+    <div class="meta" id="metaInfo">Snapshot mode (GitHub Pages)</div>
   </header>
   <main>
     <div class="controls">
-      <button class="btn-sm primary" id="modeSwingBtn" type="button" onclick="setMarketMode('SWING')">📈 Swing (1D • 20 Patterns + ML)</button>
-      <button class="btn-sm" id="modeIntraBtn" type="button" onclick="setMarketMode('INTRADAY')">⚡ Intraday (5m VWAP)</button>
+      <button class="btn-sm primary" id="modeSwingBtn" type="button" onclick="setMarketMode('SWING')">📈 Swing (1D • Bull/Short)</button>
+      <button class="btn-sm" id="modeIntraBtn" type="button" onclick="setMarketMode('INTRADAY')">⚡ Intraday (VWAP/ATR)</button>
       <button class="btn-sm" id="refreshBtn" type="button" onclick="refreshAll()">🔄 Refresh</button>
     </div>
 
@@ -100,12 +101,11 @@
         </select>
         <select id="sortSelect">
           <option value="swing">Sort: Swing Score</option>
+          <option value="short_swing">Sort: Short Swing Score</option>
           <option value="ml">Sort: ML 5d Prob</option>
           <option value="news">Sort: News Sentiment</option>
-          <option value="score">Sort: Tech/Fund Score</option>
           <option value="az">Sort: A–Z</option>
           <option value="chg">Sort: % Change</option>
-          <option value="vol">Sort: Volume Ratio</option>
         </select>
         <button class="btn-sm warn" id="clearBtn" type="button">Clear</button>
       </div>
@@ -135,28 +135,19 @@
     ];
 
     const VIEWS = [
-      // Core & ML/News
       { id: "all", cat: "Core", label: "All A–Z", fn: () => true },
+      { id: "bull_swing", cat: "Core", label: "Bull Swing", tone: "bull", fn: s => (s.swing?.side || "LONG_SWING") === "LONG_SWING" && (s.swing?.score ?? 0) >= 55 },
+      { id: "short_swing", cat: "Core", label: "Short Swing", tone: "bear", fn: s => s.swing?.side === "SHORT_SWING" && (s.swing?.score ?? 0) >= 55 },
       { id: "ml_buy", cat: "Core", label: "ML Buy (>=62%)", fn: s => (s.ml?.probUp5d ?? 0) >= 0.62 },
       { id: "ml_caution", cat: "Core", label: "ML Caution (<=38%)", fn: s => s.ml?.probUp5d != null && s.ml.probUp5d <= 0.38 },
       { id: "news_bull", cat: "Core", label: "Bullish News", fn: s => (s.news?.score ?? 0) >= 0.25 },
       { id: "news_bear", cat: "Core", label: "Bearish News", fn: s => (s.news?.score ?? 0) <= -0.25 },
       { id: "watchlist", cat: "Core", label: "Watchlist", fn: s => WATCHLIST.includes(s.symbol) },
       { id: "breakout", cat: "Core", label: "20D Breakout", fn: s => Boolean(s.breakout) },
-      { id: "vol2x", cat: "Core", label: "Vol 2x+", fn: s => (s.volRatio ?? 0) >= 2.0 },
-      { id: "rsi_sweet", cat: "Core", label: "RSI 48–68", fn: s => s.rsi != null && s.rsi >= 48 && s.rsi <= 68 },
-      { id: "rsi_hot", cat: "Core", label: "RSI 75+ Hot", fn: s => s.rsi != null && s.rsi >= 75 },
-      { id: "ema_stack", cat: "Core", label: "20/50/200 EMA", fn: s => s.aboveEma20 && s.aboveEma50 && s.aboveEma200 },
       { id: "any_bull", cat: "Bullish 10", label: "Any Bullish 10", tone: "bull", fn: s => (s.patterns || []).some(p => BULL_PATS.includes(p)) },
-      ...BULL_PATS.map((p, idx) => ({
-        id: "bull_" + idx, cat: "Bullish 10", label: p, tone: "bull",
-        fn: s => (s.patterns || []).includes(p)
-      })),
+      ...BULL_PATS.map((p, idx) => ({ id: "bull_" + idx, cat: "Bullish 10", label: p, tone: "bull", fn: s => (s.patterns || []).includes(p) })),
       { id: "any_bear", cat: "Bearish 10", label: "Any Bearish 10", tone: "bear", fn: s => (s.patterns || []).some(p => BEAR_PATS.includes(p)) },
-      ...BEAR_PATS.map((p, idx) => ({
-        id: "bear_" + idx, cat: "Bearish 10", label: p, tone: "bear",
-        fn: s => (s.patterns || []).includes(p)
-      }))
+      ...BEAR_PATS.map((p, idx) => ({ id: "bear_" + idx, cat: "Bearish 10", label: p, tone: "bear", fn: s => (s.patterns || []).includes(p) }))
     ];
 
     let DATA = { stocks: [], updatedAt: "", totalScanned: 0 };
@@ -179,9 +170,7 @@
       document.getElementById("clearBtn").onclick = () => {
         selectedIds = new Set(["all"]);
         document.getElementById("qInput").value = "";
-        limit = 60;
-        renderViewBar();
-        render();
+        limit = 60; renderViewBar(); render();
       };
       renderViewBar();
     }
@@ -193,13 +182,12 @@
       document.querySelector(".panel").style.display = mode === "SWING" ? "block" : "none";
       document.getElementById("listArea").style.display = mode === "SWING" ? "block" : "none";
       document.getElementById("intraArea").style.display = mode === "INTRADAY" ? "block" : "none";
-      if (mode === "INTRADAY") renderIntraday();
-      else render();
+      if (mode === "INTRADAY") renderIntraday(); else render();
     }
 
     function renderViewBar() {
-      const visibleViews = activeCat === "All" ? VIEWS : VIEWS.filter(v => v.cat === activeCat);
-      document.getElementById("viewBar").innerHTML = visibleViews.map(v => {
+      const visible = activeCat === "All" ? VIEWS : VIEWS.filter(v => v.cat === activeCat);
+      document.getElementById("viewBar").innerHTML = visible.map(v => {
         const cls = ["vbtn", v.tone || "", selectedIds.has(v.id) ? "active" : ""].filter(Boolean).join(" ");
         return `<button class="${cls}" onclick="toggleView('${v.id}')">${v.label}</button>`;
       }).join("");
@@ -210,46 +198,36 @@
         selectedIds.delete(id);
         if (selectedIds.size === 0) selectedIds.add("all");
       } else {
-        if (id === "all") selectedIds.clear();
-        else selectedIds.delete("all");
+        if (id === "all") selectedIds.clear(); else selectedIds.delete("all");
         selectedIds.add(id);
       }
-      limit = 60;
-      renderViewBar();
-      render();
+      limit = 60; renderViewBar(); render();
     }
 
     function cardHtml(s) {
       const chg = Number(s.chgPct ?? 0);
-      const cls = chg >= 0 ? "pos" : "neg";
       const sw = s.swing || {};
-      const ml = s.ml || {};
+      const isShort = sw.side === "SHORT_SWING";
+      const mlPct = s.ml?.probUp5d != null ? (s.ml.probUp5d * 100).toFixed(1) + "%" : "—";
       const news = s.news || {};
-      const mlPct = ml.probUp5d != null ? (ml.probUp5d * 100).toFixed(1) + "%" : "—";
-      const patTags = (s.patterns || []).map(p => {
-        const isBear = BEAR_PATS.includes(p);
-        return `<span class="tag ${isBear ? "warn" : "pattern"}">${p}</span>`;
-      }).join("");
-      const head0 = (news.headlines && news.headlines[0]) ? `📰 ${news.headlines[0]}` : "";
+      const patTags = (s.patterns || []).map(p => `<span class="tag ${BEAR_PATS.includes(p) ? "warn" : "pattern"}">${p}</span>`).join("");
       return `<div class="stock-card" onclick="openStock('${s.symbol}')">
         <div class="stock-top">
-          <div><div class="sym">${s.symbol}</div><div class="sec-sub">${s.sector || "Other"} • ${s.industry || "NSE Equity"}</div></div>
-          <div class="price-box"><div class="ltp">₹${fmt(s.ltp)}</div><div class="chg ${cls}">${chg >= 0 ? "+" : ""}${chg}%</div></div>
+          <div><div class="sym">${s.symbol}</div><div class="sec-sub">${s.sector || "Other"} • ${sw.side || "LONG_SWING"}</div></div>
+          <div class="price-box"><div class="ltp">₹${fmt(s.ltp)}</div><div class="chg ${chg >= 0 ? "pos" : "neg"}">${chg >= 0 ? "+" : ""}${chg}%</div></div>
         </div>
         <div class="kv-strip">
           <div class="kv"><span>Swing / Tag</span><b>${fmt(sw.score)} • ${sw.tag || "—"}</b></div>
-          <div class="kv"><span>ML 5d Prob</span><b>${mlPct} (${ml.signal || "—"})</b></div>
-          <div class="kv"><span>News Score</span><b>${news.label || "Neutral"} (${fmt(news.score)})</b></div>
-          <div class="kv"><span>SL / T1 / R:R</span><b>₹${fmt(sw.stopLoss)} / ₹${fmt(sw.target1)} (${fmt(sw.rr1, "R")})</b></div>
+          <div class="kv"><span>ML 5d Prob</span><b>${mlPct}</b></div>
+          <div class="kv"><span>News</span><b>${news.label || "Neutral"} (${fmt(news.score)})</b></div>
+          <div class="kv"><span>${isShort ? "Short Plan" : "Long Plan"}</span><b>SL ₹${fmt(sw.stopLoss)} • T1 ₹${fmt(sw.target1)}</b></div>
         </div>
         <div class="tags">
-          <span class="tag score">Tech ${s.score ?? 0}/100</span>
+          <span class="tag ${isShort ? "warn" : "breakout"}">${isShort ? "SL > LTP • T1 < LTP" : "R:R " + fmt(sw.rr1, "R")}</span>
           <span class="tag">RSI ${fmt(s.rsi)}</span>
-          <span class="tag">Vol ${fmt(s.volRatio, "x")}</span>
-          ${s.breakout ? '<span class="tag breakout">20D Breakout</span>' : ""}
           ${patTags}
         </div>
-        ${head0 ? `<div class="news-line">${head0}</div>` : ""}
+        ${(news.headlines && news.headlines[0]) ? `<div class="news-line">📰 ${news.headlines[0]}</div>` : ""}
       </div>`;
     }
 
@@ -257,7 +235,6 @@
       const activeViews = VIEWS.filter(v => selectedIds.has(v.id));
       document.getElementById("activeBar").innerHTML = `<b>${activeViews.length} active:</b> ` +
         activeViews.map(v => `<span class="pill" onclick="toggleView('${v.id}')">${v.label} ✕</span>`).join("");
-
       const mode = document.getElementById("modeSelect").value;
       const sortMode = document.getElementById("sortSelect").value;
       const q = document.getElementById("qInput").value.trim().toUpperCase();
@@ -267,25 +244,21 @@
           : (mode === "AND" ? activeViews.every(v => v.fn(s)) : activeViews.some(v => v.fn(s)));
         if (!ok) return false;
         if (!q) return true;
-        const newsStr = (s.news?.headlines || []).join(" ").toUpperCase();
         return (s.symbol || "").toUpperCase().includes(q)
           || (s.sector || "").toUpperCase().includes(q)
-          || (s.industry || "").toUpperCase().includes(q)
-          || newsStr.includes(q);
+          || (s.news?.headlines || []).join(" ").toUpperCase().includes(q);
       });
 
-      if (sortMode === "ml") list = [...list].sort((a, b) => (b.ml?.probUp5d ?? -1) - (a.ml?.probUp5d ?? -1));
+      if (sortMode === "short_swing") list = [...list].sort((a, b) => (b.swing?.bearScore ?? 0) - (a.swing?.bearScore ?? 0));
+      else if (sortMode === "ml") list = [...list].sort((a, b) => (b.ml?.probUp5d ?? -1) - (a.ml?.probUp5d ?? -1));
       else if (sortMode === "news") list = [...list].sort((a, b) => (b.news?.score ?? -9) - (a.news?.score ?? -9));
-      else if (sortMode === "score") list = [...list].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
       else if (sortMode === "az") list = [...list].sort((a, b) => (a.symbol || "").localeCompare(b.symbol || ""));
       else if (sortMode === "chg") list = [...list].sort((a, b) => (b.chgPct ?? -999) - (a.chgPct ?? -999));
-      else if (sortMode === "vol") list = [...list].sort((a, b) => (b.volRatio ?? -1) - (a.volRatio ?? -1));
       else list = [...list].sort((a, b) => (b.swing?.score ?? b.score ?? 0) - (a.swing?.score ?? a.score ?? 0));
 
       const slice = list.slice(0, limit);
       const more = slice.length < list.length
-        ? `<button class="more" onclick="limit += 100; render()">Load Next 100 (${list.length - slice.length} remaining)</button>`
-        : "";
+        ? `<button class="more" onclick="limit += 100; render()">Load Next 100 (${list.length - slice.length} remaining)</button>` : "";
       document.getElementById("listArea").innerHTML =
         `<div class="section-title">${mode} Matches (${slice.length} of ${list.length})</div>` +
         (slice.map(cardHtml).join("") || `<div class="empty">No stocks match this filter combination.</div>`) + more;
@@ -293,7 +266,7 @@
 
     function renderIntraday() {
       const rows = INTRA_DATA.stocks || [];
-      const head = `<div class="section-title">Intraday 5m VWAP Watchlist (${rows.length}) • ${INTRA_DATA.updatedAt || "Pending scan"}</div>`;
+      const head = `<div class="section-title">Intraday (${INTRA_DATA.timeframe || "5m"}) • ${rows.length} rows • ${INTRA_DATA.updatedAt || ""}</div>`;
       if (!rows.length) {
         document.getElementById("intraArea").innerHTML = head + `<div class="empty">No intraday_watchlist.json rows yet.</div>`;
         return;
@@ -302,12 +275,12 @@
         const cls = r.bias === "LONG_INTRADAY" ? "pos" : (r.bias === "SHORT_INTRADAY" ? "neg" : "");
         return `<div class="stock-card" onclick="openStock('${r.symbol}')">
           <div class="stock-top">
-            <div><div class="sym">${r.symbol}</div><div class="sec-sub">VWAP ₹${fmt(r.vwap)} (${r.aboveVwap ? "Above ✓" : "Below ✕"}) • RSI 5m ${fmt(r.rsi5m)}</div></div>
+            <div><div class="sym">${r.symbol}</div><div class="sec-sub">VWAP ₹${fmt(r.vwap)} • RSI ${fmt(r.rsi5m)} • ${r.timeframe || "5m"}</div></div>
             <div class="price-box"><div class="ltp">₹${fmt(r.ltp)}</div><div class="chg ${cls}">${r.bias}</div></div>
           </div>
           <div class="tags">
             <span class="tag vol">Burst ${fmt(r.volBurst, "x")}</span>
-            <span class="tag">SL ₹${fmt(r.sl)}</span>
+            <span class="tag warn">SL ₹${fmt(r.sl)}</span>
             <span class="tag breakout">T1 ₹${fmt(r.target1)}</span>
             <span class="tag score">T2 ₹${fmt(r.target2)}</span>
           </div>
@@ -315,43 +288,68 @@
       }).join("");
     }
 
+    function drawLevelCanvas(canvasId, ltp, sl, t1, t2, isShort) {
+      const c = document.getElementById(canvasId);
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      const vals = [ltp, sl, t1, t2].filter(v => typeof v === "number" && !Number.isNaN(v));
+      if (vals.length < 2) return;
+      const minV = Math.min(...vals) * 0.985;
+      const maxV = Math.max(...vals) * 1.015;
+      const span = Math.max(0.01, maxV - minV);
+      const yOf = v => 155 - ((v - minV) / span) * 125;
+
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.fillStyle = "#0b1120";
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      const lines = [
+        { label: `T2 ₹${t2}`, y: yOf(t2), color: "#10b981" },
+        { label: `T1 ₹${t1}`, y: yOf(t1), color: "#34d399" },
+        { label: `LTP ₹${ltp} (${isShort ? "SHORT" : "LONG"})`, y: yOf(ltp), color: "#60a5fa" },
+        { label: `SL ₹${sl}`, y: yOf(sl), color: "#ef4444" },
+      ];
+      lines.forEach(ln => {
+        ctx.strokeStyle = ln.color; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(135, ln.y); ctx.lineTo(c.width - 14, ln.y); ctx.stroke();
+        ctx.fillStyle = ln.color; ctx.font = "11.5px system-ui, sans-serif";
+        ctx.fillText(ln.label, 10, ln.y + 4);
+      });
+    }
+
     function openStock(symbol) {
       const s = (DATA.stocks || []).find(x => x.symbol === symbol);
-      if (!s) return;
-      const chg = Number(s.chgPct ?? 0);
-      const cls = chg >= 0 ? "pos" : "neg";
-      const sw = s.swing || {};
-      const ml = s.ml || {};
-      const news = s.news || {};
-      const headlines = (news.headlines || []).map(h => `<li>${h}</li>`).join("");
+      const intra = (INTRA_DATA.stocks || []).find(x => x.symbol === symbol);
+      if (!s && !intra) return;
+      const sw = s?.swing || {};
+      const plans = s?.swingPlans || {};
+      const isShort = MARKET_MODE === "INTRADAY" ? intra?.bias === "SHORT_INTRADAY" : sw.side === "SHORT_SWING";
+      const ltp = MARKET_MODE === "INTRADAY" && intra ? intra.ltp : s.ltp;
+      const sl = MARKET_MODE === "INTRADAY" && intra ? intra.sl : sw.stopLoss;
+      const t1 = MARKET_MODE === "INTRADAY" && intra ? intra.target1 : sw.target1;
+      const t2 = MARKET_MODE === "INTRADAY" && intra ? intra.target2 : sw.target2;
+
       document.getElementById("modalContent").innerHTML = `
         <div class="modal-head">
           <div>
-            <div style="font-size:18px;font-weight:800">${s.symbol} <span style="font-size:13px" class="${cls}">₹${fmt(s.ltp)} (${chg >= 0 ? "+" : ""}${chg}%)</span></div>
-            <div style="font-size:12px;color:var(--muted)">${s.sector || "Other"} • ${s.industry || "NSE Equity"}</div>
+            <div style="font-size:18px;font-weight:800">${symbol} <span style="font-size:13px" class="${isShort ? "neg" : "pos"}">₹${fmt(ltp)}</span></div>
+            <div style="font-size:12px;color:var(--muted)">Snapshot levels (GitHub Pages) • ${sw.tag || intra?.bias || ""}</div>
           </div>
           <button class="close-btn" onclick="closeModal()">✕</button>
         </div>
-        <div class="tags">
-          <span class="tag breakout">Swing ${fmt(sw.score)} • ${sw.tag || "—"}</span>
-          <span class="tag score">ML 5d: ${ml.probUp5d != null ? (ml.probUp5d * 100).toFixed(1) + "%" : "—"} (${ml.signal || "—"})</span>
-          <span class="tag vol">News: ${news.label || "Neutral"} (${fmt(news.score)})</span>
-          ${(s.patterns || []).map(p => `<span class="tag ${BEAR_PATS.includes(p) ? "warn" : "pattern"}">${p}</span>`).join("")}
-        </div>
         <div class="grid-metrics">
-          <div class="metric"><div class="metric-label">Stop Loss</div><div class="metric-val">₹${fmt(sw.stopLoss)}</div></div>
-          <div class="metric"><div class="metric-label">Target 1 / T2</div><div class="metric-val">₹${fmt(sw.target1)} / ₹${fmt(sw.target2)}</div></div>
-          <div class="metric"><div class="metric-label">R:R (T1)</div><div class="metric-val">${fmt(sw.rr1, "R")}</div></div>
-          <div class="metric"><div class="metric-label">P/E Ratio</div><div class="metric-val">${fmt(s.pe)}</div></div>
-          <div class="metric"><div class="metric-label">Profit Growth</div><div class="metric-val">${s.profitGrowth != null ? s.profitGrowth + "%" : "—"}</div></div>
-          <div class="metric"><div class="metric-label">ROE / MCap</div><div class="metric-val">${s.roe != null ? s.roe + "%" : "—"} / ${s.mcapCr ? Math.round(s.mcapCr) + "Cr" : "—"}</div></div>
+          <div class="metric"><div class="metric-label">Bull Swing Plan</div><div class="metric-val">Score ${fmt(plans.bull?.score)} • SL ₹${fmt(plans.bull?.stopLoss)} • T1 ₹${fmt(plans.bull?.target1)}</div></div>
+          <div class="metric"><div class="metric-label">Short Swing Plan</div><div class="metric-val">Score ${fmt(plans.bear?.score)} • SL ₹${fmt(plans.bear?.stopLoss)} • T1 ₹${fmt(plans.bear?.target1)}</div></div>
+          <div class="metric"><div class="metric-label">ML 5d / News</div><div class="metric-val">${s?.ml?.probUp5d != null ? (s.ml.probUp5d * 100).toFixed(1) + "%" : "—"} • ${s?.news?.label || "Neutral"}</div></div>
         </div>
-        ${headlines ? `<div class="news-line"><b>Recent Headlines:</b><ul style="margin:4px 0 0 18px;">${headlines}</ul></div>` : ""}
-        <div id="tvChart">
-          <iframe src="https://s.tradingview.com/widgetembed/?symbol=NSE%3A${encodeURIComponent(s.symbol)}&interval=D&theme=dark&style=1&locale=en&hide_side_toolbar=1&allow_symbol_change=0" style="width:100%;height:100%;border:none;"></iframe>
+        <div class="tv-wrap">
+          <canvas id="levelCanvas" width="820" height="190" style="width:100%;display:block;"></canvas>
+          <iframe src="https://s.tradingview.com/widgetembed/?symbol=NSE%3A${encodeURIComponent(symbol)}&interval=D&theme=dark&style=1&locale=en&hide_side_toolbar=1&allow_symbol_change=0" style="width:100%;height:260px;border:none;display:block;"></iframe>
         </div>
+        <a class="tv-link" href="https://www.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(symbol)}" target="_blank" rel="noopener">Open ${symbol} on TradingView ↗</a>
       `;
       document.getElementById("modalBg").classList.add("open");
+      drawLevelCanvas("levelCanvas", Number(ltp), Number(sl), Number(t1), Number(t2), Boolean(isShort));
     }
 
     function closeModal() {
@@ -370,13 +368,12 @@
         if (r1 && r1.ok) {
           DATA = JSON.parse((await r1.text()).replace(/\b-?Infinity\b|\bNaN\b/g, "null"));
           document.getElementById("metaInfo").innerHTML =
-            `<b>${DATA.totalScanned || (DATA.stocks || []).length}</b> NSE Stocks<br>${DATA.updatedAt || ""}`;
+            `<b>${DATA.totalScanned || (DATA.stocks || []).length}</b> NSE • Snapshot<br>${DATA.updatedAt || ""}`;
         }
         if (r2 && r2.ok) {
           INTRA_DATA = JSON.parse((await r2.text()).replace(/\b-?Infinity\b|\bNaN\b/g, "null"));
         }
-        if (MARKET_MODE === "INTRADAY") renderIntraday();
-        else render();
+        if (MARKET_MODE === "INTRADAY") renderIntraday(); else render();
       } finally {
         btn.textContent = "🔄 Refresh";
       }
