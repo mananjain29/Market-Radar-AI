@@ -1,1 +1,1750 @@
-{"20MICRONS": {"sector": "Basic Materials", "industry": "Other Industrial Metals & Mining", "pe": 9.16, "profitGrowth": -21.3, "roe": 13.1, "mcapCr": 585.3, "ts": 1797883551.7762008}, "21STCENMGM": {"sector": "Financial Services", "industry": "Capital Markets", "pe": null, "profitGrowth": null, "roe": -1.4, "mcapCr": 53.3, "ts": 1797883552.1181707}, "360ONE": {"sector": "Financial Services", "industry": "Asset Management", "pe": 42.76, "profitGrowth": -6.2, "roe": 12.7, "mcapCr": 55018.9, "ts": 1797883552.3186803}, "3BBLACKBIO": {"sector": "Healthcare", "industry": "Biotechnology", "pe": 19.4, "profitGrowth": 19.8, "roe": 18.0, "mcapCr": 1116.1, "ts": 1797883552.5090866}, "3IINFOLTD": {"sector": "Technology", "industry": "Information Technology Services", "pe": 14.98, "profitGrowth": -68.9, "roe": 6.4, "mcapCr": 335.7, "ts": 1797883552.6989386}, "AAKASH": {"sector": "Energy", "industry": "Oil & Gas Equipment & Services", "pe": 23.33, "profitGrowth": null, "roe": 4.7, "mcapCr": 70.9, "ts": 1797883552.928885}, "AAREYDRUGS": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 81.75, "profitGrowth": 19.1, "roe": 2.5, "mcapCr": 390.9, "ts": 1797883553.178925}, "AARTECH": {"sector": "Industrials", "industry": "Electrical Equipment & Parts", "pe": 36.39, "profitGrowth": -50.0, "roe": 10.9, "mcapCr": 138.7, "ts": 1797883553.4011421}, "AARTIPHARM": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 41.83, "profitGrowth": 155.5, "roe": 11.9, "mcapCr": 10730.1, "ts": 1797883553.6204638}, "AARTISURF": {"sector": "Basic Materials", "industry": "Specialty Chemicals", "pe": 12.63, "profitGrowth": 701.6, "roe": 11.7, "mcapCr": 397.9, "ts": 1797883553.7907302}, "AAVAS": {"sector": "Financial Services", "industry": "Mortgage Finance", "pe": 12.4, "profitGrowth": 10.9, "roe": 14.0, "mcapCr": 8695.5, "ts": 1797883553.9877954}, "ABB": {"sector": "Industrials", "industry": "Electrical Equipment & Parts", "pe": 100.65, "profitGrowth": 8.2, "roe": null, "mcapCr": 159673.0, "ts": 1797883554.1786988}, "ABBOTINDIA": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 34.4, "profitGrowth": 9.2, "roe": 39.9, "mcapCr": 56863.1, "ts": 1797883554.3478274}, "ABCAPITAL": {"sector": "Financial Services", "industry": "Financial Conglomerates", "pe": 24.01, "profitGrowth": 43.5, "roe": 11.4, "mcapCr": 111225.2, "ts": 1797883554.5218256}, "ABFRL": {"sector": "Consumer Cyclical", "industry": "Apparel Manufacturing", "pe": null, "profitGrowth": null, "roe": -15.0, "mcapCr": 4176.1, "ts": 1797883554.7125747}, "ABMKNO": {"sector": "Technology", "industry": "Software - Application", "pe": 35.77, "profitGrowth": -10.9, "roe": 3.9, "mcapCr": 307.7, "ts": 1797883554.8926325}, "ABSLAMC": {"sector": "Financial Services", "industry": "Asset Management", "pe": 25.16, "profitGrowth": -8.9, "roe": 26.5, "mcapCr": 25447.4, "ts": 1797883555.1499336}, "ACC": {"sector": "Basic Materials", "industry": "Building Materials", "pe": 23.09, "profitGrowth": -91.7, "roe": 4.3, "mcapCr": 19725.2, "ts": 1797883555.5325127}, "ACCELYA": {"sector": "Technology", "industry": "Information Technology Services", "pe": 15.06, "profitGrowth": -2.6, "roe": null, "mcapCr": 1424.7, "ts": 1797883555.7383323}, "ACE": {"sector": "Industrials", "industry": "Farm & Heavy Construction Machinery", "pe": 29.86, "profitGrowth": 82.3, "roe": 25.2, "mcapCr": 15691.4, "ts": 1797883555.933196}, "ACEINTEG": {"sector": "Industrials", "industry": "Staffing & Employment Services", "pe": null, "profitGrowth": null, "roe": -6.2, "mcapCr": 15.6, "ts": 1797883556.1290905}, "ACEVECTOR": {"sector": "Consumer Cyclical", "industry": "Internet Retail", "pe": null, "profitGrowth": null, "roe": -17.1, "mcapCr": 862.5, "ts": 1797883556.3058324}, "ACGL": {"sector": "Consumer Cyclical", "industry": "Auto Parts", "pe": 17.37, "profitGrowth": -9.8, "roe": 19.0, "mcapCr": 960.0, "ts": 1797883556.500095}, "ACI": {"sector": "Basic Materials", "industry": "Chemicals", "pe": 68.47, "profitGrowth": 10.2, "roe": 5.1, "mcapCr": 6864.0, "ts": 1797883556.6712656}, "ACL": {"sector": "Basic Materials", "industry": "Building Materials", "pe": null, "profitGrowth": null, "roe": -129.2, "mcapCr": 341.0, "ts": 1797883556.9005547}, "ACMESOLAR": {"sector": "Utilities", "industry": "Utilities - Renewable", "pe": 34.84, "profitGrowth": 99.5, "roe": 11.5, "mcapCr": 28264.6, "ts": 1797883557.0805683}, "ACSTECH": {"sector": "Technology", "industry": "Information Technology Services", "pe": 36.59, "profitGrowth": 94.9, "roe": 12.0, "mcapCr": 734.6, "ts": 1797883557.2379162}, "ACUTAAS": {"sector": "Basic Materials", "industry": "Specialty Chemicals", "pe": 80.67, "profitGrowth": 72.8, "roe": 26.1, "mcapCr": 35663.9, "ts": 1797883557.4738648}, "ADANIENSOL": {"sector": "Utilities", "industry": "Utilities - Independent Power Producers", "pe": 41.13, "profitGrowth": 148.0, "roe": 13.7, "mcapCr": 155278.5, "ts": 1797883557.6420627}, "ADDIND": {"sector": "Consumer Cyclical", "industry": "Textile Manufacturing", "pe": 43.75, "profitGrowth": -94.4, "roe": 2.1, "mcapCr": 75.6, "ts": 1797883557.8336496}, "ADFFOODS": {"sector": "Consumer Defensive", "industry": "Packaged Foods", "pe": 30.07, "profitGrowth": -3.8, "roe": 16.0, "mcapCr": 2689.4, "ts": 1797883558.0476637}, "ADL": {"sector": "Consumer Cyclical", "industry": "Furnishings, Fixtures & Appliances", "pe": null, "profitGrowth": -68.0, "roe": -0.4, "mcapCr": 39.1, "ts": 1797883558.2526255}, "ADROITIND": {"sector": "Consumer Cyclical", "industry": "Auto Parts", "pe": 21.96, "profitGrowth": 72.1, "roe": null, "mcapCr": 691.7, "ts": 1797883558.4119017}, "ADROITINFO": {"sector": "Technology", "industry": "Information Technology Services", "pe": 32.98, "profitGrowth": -14.3, "roe": 3.8, "mcapCr": 102.7, "ts": 1797883558.7053685}, "ADVAIT": {"sector": "Industrials", "industry": "Specialty Industrial Machinery", "pe": 27.95, "profitGrowth": 74.4, "roe": 24.1, "mcapCr": 1857.7, "ts": 1797883558.8748207}, "ADVANCE": {"sector": "Basic Materials", "industry": "Agricultural Inputs", "pe": 16.24, "profitGrowth": -47.9, "roe": 17.0, "mcapCr": 716.1, "ts": 1797883559.072907}, "ADVANIHOTR": {"sector": "Consumer Cyclical", "industry": "Lodging", "pe": 21.0, "profitGrowth": null, "roe": 7.0, "mcapCr": 427.2, "ts": 1797883559.2934911}, "ADVENZYMES": {"sector": "Basic Materials", "industry": "Specialty Chemicals", "pe": 19.95, "profitGrowth": 11.6, "roe": 11.0, "mcapCr": 3300.7, "ts": 1797883559.5048435}, "AEGISLOG": {"sector": "Energy", "industry": "Oil & Gas Refining & Marketing", "pe": 37.27, "profitGrowth": 44.9, "roe": 17.3, "mcapCr": 56191.0, "ts": 1797883559.7148073}, "AEGISVOPAK": {"sector": "Energy", "industry": "Oil & Gas Equipment & Services", "pe": 122.13, "profitGrowth": 59.2, "roe": 7.0, "mcapCr": 34641.4, "ts": 1797883559.9253159}, "AEPL": {"sector": "Industrials", "industry": "Electrical Equipment & Parts", "pe": 56.75, "profitGrowth": -71.4, "roe": 6.6, "mcapCr": 341.9, "ts": 1797883560.0999043}, "AEROENTER": {"sector": "Industrials", "industry": "Specialty Industrial Machinery", "pe": 8.97, "profitGrowth": 84.6, "roe": 20.2, "mcapCr": 1517.9, "ts": 1797883560.2724123}, "AEROFLEX": {"sector": "Industrials", "industry": "Metal Fabrication", "pe": 69.69, "profitGrowth": 150.9, "roe": 20.9, "mcapCr": 6630.4, "ts": 1797883560.4967723}, "AEROPLANE": {"sector": "Consumer Defensive", "industry": "Farm Products", "pe": 21.81, "profitGrowth": 0.0, "roe": null, "mcapCr": 2936.0, "ts": 1797883560.6689303}, "AETHER": {"sector": "Basic Materials", "industry": "Specialty Chemicals", "pe": 108.23, "profitGrowth": 25.6, "roe": 10.1, "mcapCr": 26955.8, "ts": 1797883560.8915153}, "AFIL": {"sector": "Financial Services", "industry": "Credit Services", "pe": 8.81, "profitGrowth": 8.3, "roe": 10.5, "mcapCr": 398.7, "ts": 1797883561.089903}, "AGARIND": {"sector": "Basic Materials", "industry": "Specialty Chemicals", "pe": 13.53, "profitGrowth": 29.6, "roe": 6.5, "mcapCr": 601.2, "ts": 1797883561.2551754}, "AGARWALEYE": {"sector": "Healthcare", "industry": "Medical Instruments & Supplies", "pe": 106.03, "profitGrowth": 76.3, "roe": 9.7, "mcapCr": 19560.3, "ts": 1797883561.4969475}, "AGASTYAEN": {"sector": "Basic Materials", "industry": "Chemicals", "pe": null, "profitGrowth": null, "roe": -31.6, "mcapCr": 94.4, "ts": 1797883561.7398663}, "AGIIL": {"sector": "Real Estate", "industry": "Real Estate - Development", "pe": 44.8, "profitGrowth": 36.4, "roe": 25.2, "mcapCr": 5184.9, "ts": 1797883561.9171705}, "AGL": {"sector": "Industrials", "industry": "Integrated Freight & Logistics", "pe": null, "profitGrowth": null, "roe": null, "mcapCr": 1208.8, "ts": 1797883562.1396885}, "AGOL": {"sector": "Consumer Cyclical", "industry": "Luxury Goods", "pe": 7.68, "profitGrowth": -12.0, "roe": 11.5, "mcapCr": 151.0, "ts": 1797883562.4973235}, "AGRITECH": {"sector": "Consumer Defensive", "industry": "Farm Products", "pe": null, "profitGrowth": null, "roe": null, "mcapCr": 49.7, "ts": 1797883562.7089515}, "AGROPHOS": {"sector": "Basic Materials", "industry": "Agricultural Inputs", "pe": 5.64, "profitGrowth": null, "roe": 10.4, "mcapCr": 45.6, "ts": 1797883562.9383683}, "AGSTRA": {"sector": "Technology", "industry": "Software - Infrastructure", "pe": null, "profitGrowth": null, "roe": null, "mcapCr": 25.0, "ts": 1797883563.1109111}, "AHCL": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 50.7, "profitGrowth": 44.1, "roe": 16.4, "mcapCr": 1347.4, "ts": 1797883563.383009}, "AHLEAST": {"sector": "Consumer Cyclical", "industry": "Lodging", "pe": null, "profitGrowth": null, "roe": -17.7, "mcapCr": 238.7, "ts": 1797883563.99655}, "AHLWEST": {"sector": "Consumer Cyclical", "industry": "Lodging", "pe": 10.5, "profitGrowth": -42.6, "roe": null, "mcapCr": 637.3, "ts": 1797883564.3220232}, "AIIL": {"sector": "Financial Services", "industry": "Capital Markets", "pe": 24.52, "profitGrowth": -45.6, "roe": 10.0, "mcapCr": 43595.0, "ts": 1797883564.563872}, "AIROLAM": {"sector": "Consumer Cyclical", "industry": "Furnishings, Fixtures & Appliances", "pe": 28.27, "profitGrowth": 61.4, "roe": 8.2, "mcapCr": 152.3, "ts": 1797883564.794573}, "AJMERA": {"sector": "Real Estate", "industry": "Real Estate - Development", "pe": 18.25, "profitGrowth": 48.3, "roe": 12.1, "mcapCr": 2679.8, "ts": 1797883564.994898}, "AJOONI": {"sector": "Consumer Defensive", "industry": "Packaged Foods", "pe": 11.62, "profitGrowth": -75.0, "roe": 3.9, "mcapCr": 48.1, "ts": 1797883565.1832273}, "AKI": {"sector": "Consumer Cyclical", "industry": "Footwear & Accessories", "pe": 23.0, "profitGrowth": -33.3, "roe": 3.1, "mcapCr": 64.1, "ts": 1797883565.3851814}, "AKSHARCHEM": {"sector": "Basic Materials", "industry": "Specialty Chemicals", "pe": 8.9, "profitGrowth": null, "roe": 10.4, "mcapCr": 256.5, "ts": 1797883565.5866148}, "AKUMS": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 38.67, "profitGrowth": 177.1, "roe": 10.9, "mcapCr": 14333.4, "ts": 1797883565.7667997}, "ALFREDHE": {"sector": "Industrials", "industry": "Specialty Industrial Machinery", "pe": 5.42, "profitGrowth": -59.5, "roe": null, "mcapCr": 199.4, "ts": 1797883565.929145}, "ALGOQUANT": {"sector": "Financial Services", "industry": "Capital Markets", "pe": 45.72, "profitGrowth": -4.5, "roe": 33.5, "mcapCr": 1992.1, "ts": 1797883566.143692}, "ALICON": {"sector": "Industrials", "industry": "Metal Fabrication", "pe": 41.31, "profitGrowth": 27.3, "roe": 6.4, "mcapCr": 1641.1, "ts": 1797883566.4165044}, "ALIVUS": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 27.09, "profitGrowth": 50.8, "roe": 20.2, "mcapCr": 18035.8, "ts": 1797883566.61325}, "ALKALI": {"sector": "Basic Materials", "industry": "Specialty Chemicals", "pe": 30.36, "profitGrowth": null, "roe": 6.0, "mcapCr": 75.7, "ts": 1797883566.7805536}, "ALKEM": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 29.5, "profitGrowth": -11.7, "roe": 14.2, "mcapCr": 63016.7, "ts": 1797883566.9972641}, "ALKYLAMINE": {"sector": "Basic Materials", "industry": "Specialty Chemicals", "pe": 29.83, "profitGrowth": 51.8, "roe": null, "mcapCr": 7557.7, "ts": 1797883567.1974988}, "ALLDIGI": {"sector": "Industrials", "industry": "Specialty Business Services", "pe": 13.14, "profitGrowth": 50.9, "roe": 37.7, "mcapCr": 1244.4, "ts": 1797883567.366903}, "ALPA": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 65.74, "profitGrowth": null, "roe": 1.2, "mcapCr": 106.5, "ts": 1797883567.5918295}, "ALPHAGEO": {"sector": "Energy", "industry": "Oil & Gas Equipment & Services", "pe": 17.43, "profitGrowth": null, "roe": 3.2, "mcapCr": 133.0, "ts": 1797883567.8748443}, "ALUFLUOR": {"sector": "Basic Materials", "industry": "Chemicals", "pe": 16.96, "profitGrowth": 91.1, "roe": 25.4, "mcapCr": 547.4, "ts": 1797883568.091487}, "AMAGI": {"sector": "Technology", "industry": "Software - Application", "pe": 69.32, "profitGrowth": 2625.0, "roe": 12.5, "mcapCr": 12041.3, "ts": 1797883568.3080018}, "AMAL": {"sector": "Basic Materials", "industry": "Chemicals", "pe": 25.75, "profitGrowth": 77.8, "roe": null, "mcapCr": null, "ts": 1797883568.496319}, "AMARJOTHI": {"sector": "Consumer Cyclical", "industry": "Textile Manufacturing", "pe": 7.2, "profitGrowth": 10.6, "roe": 5.1, "mcapCr": 94.5, "ts": 1797883568.704166}, "AMBALALSA": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 22.3, "profitGrowth": null, "roe": 9.5, "mcapCr": 314.5, "ts": 1797883568.8657765}, "AMBICAAGAR": {"sector": "Consumer Defensive", "industry": "Household & Personal Products", "pe": 10.84, "profitGrowth": 5.6, "roe": 3.1, "mcapCr": 37.4, "ts": 1797883569.077526}, "AMBIKCO": {"sector": "Consumer Cyclical", "industry": "Textile Manufacturing", "pe": 8.86, "profitGrowth": 68.6, "roe": 9.5, "mcapCr": 817.8, "ts": 1797883569.2773097}, "AMDIND": {"sector": "Consumer Cyclical", "industry": "Packaging & Containers", "pe": 26.94, "profitGrowth": null, "roe": 2.1, "mcapCr": 89.8, "ts": 1797883569.5229793}, "AMJLAND": {"sector": "Real Estate", "industry": "Real Estate - Development", "pe": 8.6, "profitGrowth": 2.5, "roe": 6.0, "mcapCr": 127.6, "ts": 1797883569.7008662}, "AMRUTANJAN": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 26.84, "profitGrowth": 23.8, "roe": 15.8, "mcapCr": 1507.0, "ts": 1797883569.9138575}, "ANANDRATHI": {"sector": "Financial Services", "industry": "Asset Management", "pe": 92.48, "profitGrowth": -11.9, "roe": 43.0, "mcapCr": 41676.4, "ts": 1797883570.156421}, "ANANTRAJ": {"sector": "Real Estate", "industry": "Real Estate - Development", "pe": 23.97, "profitGrowth": 8.5, "roe": 11.4, "mcapCr": 14569.6, "ts": 1797883570.3364553}, "ANDHRSUGAR": {"sector": "Basic Materials", "industry": "Chemicals", "pe": 11.03, "profitGrowth": -28.2, "roe": 5.5, "mcapCr": 1049.0, "ts": 1797883570.5605612}, "ANDREWYU": {"sector": "Consumer Defensive", "industry": "Farm Products", "pe": null, "profitGrowth": null, "roe": -11.1, "mcapCr": 1161.7, "ts": 1797883570.7745657}, "ANIKINDS": {"sector": "Consumer Defensive", "industry": "Food Distribution", "pe": null, "profitGrowth": null, "roe": -0.5, "mcapCr": 102.6, "ts": 1797883570.9493444}, "ANNU": {"sector": "Industrials", "industry": "Infrastructure Operations", "pe": 7.65, "profitGrowth": null, "roe": 23.8, "mcapCr": 237.1, "ts": 1797883571.1772523}, "ANSALAPI": {"sector": "Real Estate", "industry": "Real Estate - Development", "pe": null, "profitGrowth": null, "roe": null, "mcapCr": 60.9, "ts": 1797883571.388368}, "ANSALBU": {"sector": "Real Estate", "industry": "Real Estate - Development", "pe": null, "profitGrowth": null, "roe": -56.7, "mcapCr": 53.4, "ts": 1797883571.6048558}, "APARINDS": {"sector": "Industrials", "industry": "Electrical Equipment & Parts", "pe": 44.29, "profitGrowth": 75.5, "roe": 20.6, "mcapCr": 65467.4, "ts": 1797883571.7807446}, "APEX": {"sector": "Consumer Defensive", "industry": "Farm Products", "pe": 28.75, "profitGrowth": -82.1, "roe": 7.9, "mcapCr": 1149.8, "ts": 1797883571.992809}, "APLAPOLLO": {"sector": "Basic Materials", "industry": "Steel", "pe": 34.76, "profitGrowth": 25.3, "roe": 25.3, "mcapCr": 45522.1, "ts": 1797883572.161904}, "APOLLO": {"sector": "Industrials", "industry": "Aerospace & Defense", "pe": 109.36, "profitGrowth": 50.0, "roe": 10.1, "mcapCr": 15523.6, "ts": 1797883572.3692076}, "APOLLOHOSP": {"sector": "Healthcare", "industry": "Medical Care Facilities", "pe": 61.36, "profitGrowth": 31.9, "roe": 22.5, "mcapCr": 137975.8, "ts": 1797883572.540635}, "APOLLOPIPE": {"sector": "Industrials", "industry": "Building Products & Equipment", "pe": null, "profitGrowth": 52.3, "roe": -1.7, "mcapCr": 1975.0, "ts": 1797883572.7646298}, "APOORVA": {"sector": "Financial Services", "industry": "Capital Markets", "pe": 213.85, "profitGrowth": -66.7, "roe": 0.2, "mcapCr": 55.5, "ts": 1797883572.9494574}, "APTUS": {"sector": "Financial Services", "industry": "Mortgage Finance", "pe": 7.75, "profitGrowth": 18.4, "roe": 20.3, "mcapCr": 7914.1, "ts": 1797883573.1111097}, "ARCL": {"sector": "Basic Materials", "industry": "Specialty Chemicals", "pe": 17.52, "profitGrowth": null, "roe": null, "mcapCr": 157.7, "ts": 1797883573.3332996}, "ARENTERP": {"sector": "Basic Materials", "industry": "Other Industrial Metals & Mining", "pe": null, "profitGrowth": null, "roe": -0.7, "mcapCr": 9.2, "ts": 1797883573.5372422}, "ARIHANT": {"sector": "Real Estate", "industry": "Real Estate - Development", "pe": 12.38, "profitGrowth": 4.9, "roe": 18.8, "mcapCr": 879.6, "ts": 1797883573.748668}, "ARIHANTSUP": {"sector": "Real Estate", "industry": "Real Estate - Development", "pe": 20.88, "profitGrowth": 10.6, "roe": 9.0, "mcapCr": 696.3, "ts": 1797883574.0315337}, "ARIS": {"sector": "Industrials", "industry": "Engineering & Construction", "pe": 24.05, "profitGrowth": 26.8, "roe": 11.5, "mcapCr": 1788.1, "ts": 1797883574.2366848}, "ARKADE": {"sector": "Real Estate", "industry": "Real Estate - Development", "pe": null, "profitGrowth": -45.3, "roe": -2.7, "mcapCr": 2250.4, "ts": 1797883574.4132562}, "ARMANFIN": {"sector": "Financial Services", "industry": "Credit Services", "pe": 9.53, "profitGrowth": 547.0, "roe": 16.8, "mcapCr": 1521.5, "ts": 1797883574.831421}, "ARMEE": {"sector": "Technology", "industry": "Information Technology Services", "pe": 22.27, "profitGrowth": null, "roe": null, "mcapCr": 1069.8, "ts": 1797883575.1208134}, "AROGRANITE": {"sector": "Industrials", "industry": "Building Products & Equipment", "pe": null, "profitGrowth": null, "roe": -14.5, "mcapCr": 30.5, "ts": 1797883575.3101785}, "ARTNIRMAN": {"sector": "Real Estate", "industry": "Real Estate - Development", "pe": 70.33, "profitGrowth": null, "roe": -0.2, "mcapCr": 89.5, "ts": 1797883575.5343142}, "ARVEE": {"sector": "Basic Materials", "industry": "Specialty Chemicals", "pe": 48.54, "profitGrowth": 25643.5, "roe": 19.0, "mcapCr": 201.7, "ts": 1797883575.7042484}, "ASAHISONG": {"sector": "Basic Materials", "industry": "Specialty Chemicals", "pe": 8.57, "profitGrowth": 569.1, "roe": 15.3, "mcapCr": 389.2, "ts": 1797883575.891784}, "ASAL": {"sector": "Consumer Cyclical", "industry": "Auto Parts", "pe": 18.53, "profitGrowth": 129.2, "roe": 106.7, "mcapCr": 635.3, "ts": 1797883576.0666153}, "ASHAPURMIN": {"sector": "Basic Materials", "industry": "Other Industrial Metals & Mining", "pe": 10.79, "profitGrowth": -46.5, "roe": 23.2, "mcapCr": 3904.6, "ts": 1797883576.2905302}, "ASHIMASYN": {"sector": "Real Estate", "industry": "Real Estate - Development", "pe": null, "profitGrowth": null, "roe": -6.5, "mcapCr": 236.1, "ts": 1797883576.494935}, "ASHOKA": {"sector": "Industrials", "industry": "Engineering & Construction", "pe": 1.32, "profitGrowth": null, "roe": 41.0, "mcapCr": 2897.9, "ts": 1797883576.6934197}, "ASHOKLEY": {"sector": "Industrials", "industry": "Farm & Heavy Construction Machinery", "pe": 23.54, "profitGrowth": 10.9, "roe": 22.6, "mcapCr": null, "ts": 1797883576.9215908}, "ASIANENE": {"sector": "Energy", "industry": "Oil & Gas Equipment & Services", "pe": 17.95, "profitGrowth": null, "roe": 15.0, "mcapCr": 1420.2, "ts": 1797883577.1441426}, "ASIANHOTNR": {"sector": "Consumer Cyclical", "industry": "Lodging", "pe": null, "profitGrowth": null, "roe": -5.3, "mcapCr": 1250.9, "ts": 1797883577.441379}, "ASIANTILES": {"sector": "Industrials", "industry": "Building Products & Equipment", "pe": 136.42, "profitGrowth": -71.4, "roe": -0.0, "mcapCr": 1051.6, "ts": 1797883577.6468513}, "ASMS": {"sector": "Technology", "industry": "Information Technology Services", "pe": 23.53, "profitGrowth": -66.7, "roe": 17.8, "mcapCr": 136.1, "ts": 1797883577.818575}, "ASPINWALL": {"sector": "Consumer Defensive", "industry": "Farm Products", "pe": 10.17, "profitGrowth": 28.5, "roe": 8.6, "mcapCr": 174.9, "ts": 1797883578.0326607}, "ASSAMENT": {"sector": "Financial Services", "industry": "Capital Markets", "pe": 84.32, "profitGrowth": null, "roe": 1.9, "mcapCr": 113.0, "ts": 1797883578.2282948}, "ASTAR": {"sector": "Consumer Cyclical", "industry": "Luxury Goods", "pe": 28.68, "profitGrowth": 29.4, "roe": 2.2, "mcapCr": 1008.2, "ts": 1797883578.4772604}, "ASTERDM": {"sector": "Healthcare", "industry": "Medical Care Facilities", "pe": 106.29, "profitGrowth": 49.8, "roe": 8.1, "mcapCr": 74403.4, "ts": 1797883578.6677325}, "ASTRAL": {"sector": "Industrials", "industry": "Building Products & Equipment", "pe": 57.42, "profitGrowth": -5.8, "roe": 14.2, "mcapCr": 32302.5, "ts": 1797883578.889381}, "ASTRAMICRO": {"sector": "Technology", "industry": "Communication Equipment", "pe": 80.56, "profitGrowth": 112.0, "roe": 17.2, "mcapCr": 17715.4, "ts": 1797883579.1158915}, "ASTRAZEN": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 85.51, "profitGrowth": 14.9, "roe": 21.2, "mcapCr": 15197.5, "ts": 1797883579.327417}, "ATALREAL": {"sector": "Industrials", "industry": "Engineering & Construction", "pe": 14.99, "profitGrowth": 33.3, "roe": 8.8, "mcapCr": 169.0, "ts": 1797883579.532058}, "ATHERENERG": {"sector": "Consumer Cyclical", "industry": "Auto Manufacturers", "pe": null, "profitGrowth": null, "roe": -6.7, "mcapCr": 87620.7, "ts": 1797883579.7022262}, "ATLANTAA": {"sector": "Industrials", "industry": "Infrastructure Operations", "pe": 11.8, "profitGrowth": null, "roe": 10.1, "mcapCr": 243.4, "ts": 1797883579.8757946}, "ATLASCYCLE": {"sector": "Consumer Cyclical", "industry": "Leisure", "pe": null, "profitGrowth": null, "roe": -2.1, "mcapCr": 54.6, "ts": 1797883580.1293442}, "ATULAUTO": {"sector": "Consumer Cyclical", "industry": "Auto Manufacturers", "pe": 22.61, "profitGrowth": -27.0, "roe": 10.0, "mcapCr": 978.9, "ts": 1797883580.3565338}, "AUGMONT": {"sector": "Consumer Cyclical", "industry": "Luxury Goods", "pe": null, "profitGrowth": 5.7, "roe": null, "mcapCr": null, "ts": 1797883580.5653305}, "AURUM": {"sector": "Real Estate", "industry": "Real Estate Services", "pe": 58.8, "profitGrowth": null, "roe": 1.4, "mcapCr": 2061.0, "ts": 1797883580.7396286}, "AUSOMENT": {"sector": "Financial Services", "industry": "Capital Markets", "pe": 6.61, "profitGrowth": 104.5, "roe": 15.6, "mcapCr": 181.8, "ts": 1797883580.916314}, "AUSTENG": {"sector": "Industrials", "industry": "Tools & Accessories", "pe": 13.05, "profitGrowth": -26.6, "roe": 5.6, "mcapCr": 51.1, "ts": 1797883581.1300313}, "AVALON": {"sector": "Technology", "industry": "Electronic Components", "pe": 99.5, "profitGrowth": 59.2, "roe": 20.5, "mcapCr": 15250.2, "ts": 1797883581.298905}, "AVANTEL": {"sector": "Technology", "industry": "Communication Equipment", "pe": 198.18, "profitGrowth": 73.3, "roe": 5.9, "mcapCr": 4003.1, "ts": 1797883581.4906585}, "AVANTIFEED": {"sector": "Consumer Defensive", "industry": "Packaged Foods", "pe": 23.59, "profitGrowth": -55.0, "roe": 13.7, "mcapCr": 11189.9, "ts": 1797883581.6618717}, "AVG": {"sector": "Industrials", "industry": "Integrated Freight & Logistics", "pe": 7.53, "profitGrowth": 12.8, "roe": 10.0, "mcapCr": 278.0, "ts": 1797883581.839276}, "AVTNPL": {"sector": "Basic Materials", "industry": "Specialty Chemicals", "pe": 16.5, "profitGrowth": 133.3, "roe": 17.7, "mcapCr": 1701.3, "ts": 1797883582.0956445}, "AWFIS": {"sector": "Industrials", "industry": "Rental & Leasing Services", "pe": 17.21, "profitGrowth": 94.6, "roe": 18.0, "mcapCr": 1756.6, "ts": 1797883582.2822897}, "AWHCL": {"sector": "Industrials", "industry": "Waste Management", "pe": 21.26, "profitGrowth": null, "roe": 5.7, "mcapCr": 913.3, "ts": 1797883582.4769778}, "AWL": {"sector": "Consumer Defensive", "industry": "Packaged Foods", "pe": 17.85, "profitGrowth": -2.1, "roe": 11.1, "mcapCr": 20271.2, "ts": 1797883582.6498473}, "AXISCADES": {"sector": "Industrials", "industry": "Engineering & Construction", "pe": null, "profitGrowth": 106.7, "roe": 2.4, "mcapCr": 7675.6, "ts": 1797883582.8568416}, "AYE": {"sector": "Financial Services", "industry": "Credit Services", "pe": 15.45, "profitGrowth": 96.6, "roe": 13.1, "mcapCr": 2762.2, "ts": 1797883583.1103597}, "AYMSYNTEX": {"sector": "Consumer Cyclical", "industry": "Textile Manufacturing", "pe": 42.31, "profitGrowth": null, "roe": 5.7, "mcapCr": 1440.0, "ts": 1797883583.2669165}, "AZADIND": {"sector": "Basic Materials", "industry": "Steel", "pe": null, "profitGrowth": null, "roe": -0.6, "mcapCr": 429.8, "ts": 1797883583.5018377}, "BAFNAPH": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 140.75, "profitGrowth": 118.9, "roe": 11.8, "mcapCr": 1588.3, "ts": 1797883583.7034144}, "BAGFILMS": {"sector": "Communication Services", "industry": "Broadcasting", "pe": 14.8, "profitGrowth": 300.0, "roe": 3.1, "mcapCr": 80.6, "ts": 1797883583.9161026}, "BAHETI": {"sector": "Basic Materials", "industry": "Aluminum", "pe": 29.05, "profitGrowth": 104.3, "roe": 40.7, "mcapCr": 807.9, "ts": 1797883584.0820715}, "BAIDFIN": {"sector": "Financial Services", "industry": "Credit Services", "pe": 8.9, "profitGrowth": -13.2, "roe": 7.3, "mcapCr": 150.1, "ts": 1797883584.3193216}, "BAJAJ-AUTO": {"sector": "Consumer Cyclical", "industry": "Auto Manufacturers", "pe": 22.06, "profitGrowth": 63.8, "roe": 35.6, "mcapCr": 285246.4, "ts": 1797883584.494929}, "BAJAJCON": {"sector": "Consumer Defensive", "industry": "Household & Personal Products", "pe": 18.24, "profitGrowth": 73.8, "roe": 32.5, "mcapCr": 4522.0, "ts": 1797883584.6555266}, "BAJAJHCARE": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 60.2, "profitGrowth": 20.5, "roe": 4.8, "mcapCr": 1543.4, "ts": 1797883584.8840573}, "BAJAJHFL": {"sector": "Financial Services", "industry": "Mortgage Finance", "pe": 23.45, "profitGrowth": 18.2, "roe": 12.4, "mcapCr": 65807.4, "ts": 1797883585.1222343}, "BAJAJHLDNG": {"sector": "Financial Services", "industry": "Asset Management", "pe": 13.99, "profitGrowth": 27.8, "roe": 11.6, "mcapCr": 129990.8, "ts": 1797883585.3266308}, "BAJAJINDEF": {"sector": "Industrials", "industry": "Farm & Heavy Construction Machinery", "pe": 30.27, "profitGrowth": -52.0, "roe": 7.5, "mcapCr": 612.2, "ts": 1797883585.5264876}, "BALAJEE": {"sector": "Consumer Cyclical", "industry": "Packaging & Containers", "pe": 14.84, "profitGrowth": 53.8, "roe": 3.4, "mcapCr": 157.4, "ts": 1797883585.7326827}, "BALAMINES": {"sector": "Basic Materials", "industry": "Specialty Chemicals", "pe": 22.45, "profitGrowth": 94.6, "roe": 11.2, "mcapCr": 5336.4, "ts": 1797883585.9229193}, "BALAXI": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 47.54, "profitGrowth": null, "roe": null, "mcapCr": 165.3, "ts": 1797883586.0831063}, "BALKRISHNA": {"sector": "Consumer Cyclical", "industry": "Packaging & Containers", "pe": null, "profitGrowth": null, "roe": null, "mcapCr": 64.0, "ts": 1797883586.2408}, "BALKRISIND": {"sector": "Consumer Cyclical", "industry": "Auto Parts", "pe": 32.32, "profitGrowth": 7.1, "roe": 12.9, "mcapCr": 46048.2, "ts": 1797883586.4197454}, "BALMLAWRIE": {"sector": "Industrials", "industry": "Conglomerates", "pe": 9.17, "profitGrowth": 40.2, "roe": 14.5, "mcapCr": 2761.4, "ts": 1797883586.589209}, "BALPHARMA": {"sector": "Healthcare", "industry": "Drug Manufacturers - Specialty & Generic", "pe": 20.72, "profitGrowth": 97.8, "roe": 9.6, "mcapCr": 129.3, "ts": 1797883586.749188}, "BALUFORGE": {"sector": "Industrials", "industry": "Metal Fabrication", "pe": 21.04, "profitGrowth": 11.5, "roe": 18.7, "mcapCr": 6263.8, "ts": 1797883586.928669}, "BANARBEADS": {"sector": "Consumer Cyclical", "industry": "Footwear & Accessories", "pe": 25.69, "profitGrowth": 2940.0, "roe": 4.9, "mcapCr": 75.3, "ts": 1797883587.0982687}, "BANARISUG": {"sector": "Consumer Defensive", "industry": "Confectioners", "pe": 34.96, "profitGrowth": -27.5, "roe": 5.9, "mcapCr": 3879.3, "ts": 1797883587.2679927}, "BANDHANBNK": {"sector": "Financial Services", "industry": "Banks - Regional", "pe": 13.22, "profitGrowth": 459.4, "roe": 7.3, "mcapCr": 24626.6, "ts": 1797883587.4307768}, "BANG": {"sector": "Consumer Cyclical", "industry": "Apparel Manufacturing", "pe": 11.07, "profitGrowth": -72.7, "roe": 3.8, "mcapCr": 39.8, "ts": 1797883587.6769872}, "BANKA": {"sector": "Industrials", "industry": "Pollution & Treatment Controls", "pe": 49.17, "profitGrowth": null, "roe": 4.0, "mcapCr": 76.3, "ts": 1797883587.869254}, "BANKBARODA": {"sector": "Financial Services", "industry": "Banks - Regional", "pe": 7.26, "profitGrowth": 31.2, "roe": 11.9, "mcapCr": 149426.5, "ts": 1797883588.0349681}, "BANKINDIA": {"sector": "Financial Services", "industry": "Banks - Regional", "pe": 5.61, "profitGrowth": 28.4, "roe": 14.1, "mcapCr": 73206.9, "ts": 1797883588.2028325}, "BASF": {"sector": "Basic Materials", "industry": "Specialty Chemicals", "pe": 22.35, "profitGrowth": -42.4, "roe": 14.3, "mcapCr": 12933.7, "ts": 1797883588.4790325}, "BAYERCROP": {"sector": "Basic Materials", "industry": "Agricultural Inputs", "pe": 20.95, "profitGrowth": 8.8, "roe": 23.6, "mcapCr": 15681.2, "ts": 1797883588.6491318}, "BBL": {"sector": "Industrials", "industry": "Electrical Equipment & Parts", "pe": 20.99, "profitGrowth": 63.1, "roe": 5.8, "mcapCr": 2708.5, "ts": 1797883588.934005}, "BBOX": {"sector": "Technology", "industry": "Information Technology Services", "pe": 80.88, "profitGrowth": 25.8, "roe": 20.9, "mcapCr": 19937.3, "ts": 1797883589.1329207}, "BBTC": {"sector": "Consumer Defensive", "industry": "Packaged Foods", "pe": 6.48, "profitGrowth": 2.7, "roe": 29.3, "mcapCr": 8436.8, "ts": 1797883589.3860412}}
+{
+  "20MICRONS": {
+    "sector": "Basic Materials",
+    "industry": "Other Industrial Metals & Mining",
+    "pe": 9.16,
+    "profitGrowth": -21.3,
+    "roe": 13.1,
+    "mcapCr": 585.3,
+    "ts": 1797883551.7762008
+  },
+  "21STCENMGM": {
+    "sector": "Financial Services",
+    "industry": "Capital Markets",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -1.4,
+    "mcapCr": 53.3,
+    "ts": 1797883552.1181707
+  },
+  "360ONE": {
+    "sector": "Financial Services",
+    "industry": "Asset Management",
+    "pe": 42.76,
+    "profitGrowth": -6.2,
+    "roe": 12.7,
+    "mcapCr": 55018.9,
+    "ts": 1797883552.3186803
+  },
+  "3BBLACKBIO": {
+    "sector": "Healthcare",
+    "industry": "Biotechnology",
+    "pe": 19.4,
+    "profitGrowth": 19.8,
+    "roe": 18.0,
+    "mcapCr": 1116.1,
+    "ts": 1797883552.5090866
+  },
+  "3IINFOLTD": {
+    "sector": "Technology",
+    "industry": "Information Technology Services",
+    "pe": 14.98,
+    "profitGrowth": -68.9,
+    "roe": 6.4,
+    "mcapCr": 335.7,
+    "ts": 1797883552.6989386
+  },
+  "AAKASH": {
+    "sector": "Energy",
+    "industry": "Oil & Gas Equipment & Services",
+    "pe": 23.33,
+    "profitGrowth": null,
+    "roe": 4.7,
+    "mcapCr": 70.9,
+    "ts": 1797883552.928885
+  },
+  "AAREYDRUGS": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 81.75,
+    "profitGrowth": 19.1,
+    "roe": 2.5,
+    "mcapCr": 390.9,
+    "ts": 1797883553.178925
+  },
+  "AARTECH": {
+    "sector": "Industrials",
+    "industry": "Electrical Equipment & Parts",
+    "pe": 36.39,
+    "profitGrowth": -50.0,
+    "roe": 10.9,
+    "mcapCr": 138.7,
+    "ts": 1797883553.4011421
+  },
+  "AARTIPHARM": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 41.83,
+    "profitGrowth": 155.5,
+    "roe": 11.9,
+    "mcapCr": 10730.1,
+    "ts": 1797883553.6204638
+  },
+  "AARTISURF": {
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "pe": 12.63,
+    "profitGrowth": 701.6,
+    "roe": 11.7,
+    "mcapCr": 397.9,
+    "ts": 1797883553.7907302
+  },
+  "AAVAS": {
+    "sector": "Financial Services",
+    "industry": "Mortgage Finance",
+    "pe": 12.4,
+    "profitGrowth": 10.9,
+    "roe": 14.0,
+    "mcapCr": 8695.5,
+    "ts": 1797883553.9877954
+  },
+  "ABB": {
+    "sector": "Industrials",
+    "industry": "Electrical Equipment & Parts",
+    "pe": 100.65,
+    "profitGrowth": 8.2,
+    "roe": null,
+    "mcapCr": 159673.0,
+    "ts": 1797883554.1786988
+  },
+  "ABBOTINDIA": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 34.4,
+    "profitGrowth": 9.2,
+    "roe": 39.9,
+    "mcapCr": 56863.1,
+    "ts": 1797883554.3478274
+  },
+  "ABCAPITAL": {
+    "sector": "Financial Services",
+    "industry": "Financial Conglomerates",
+    "pe": 24.01,
+    "profitGrowth": 43.5,
+    "roe": 11.4,
+    "mcapCr": 111225.2,
+    "ts": 1797883554.5218256
+  },
+  "ABFRL": {
+    "sector": "Consumer Cyclical",
+    "industry": "Apparel Manufacturing",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -15.0,
+    "mcapCr": 4176.1,
+    "ts": 1797883554.7125747
+  },
+  "ABMKNO": {
+    "sector": "Technology",
+    "industry": "Software - Application",
+    "pe": 35.77,
+    "profitGrowth": -10.9,
+    "roe": 3.9,
+    "mcapCr": 307.7,
+    "ts": 1797883554.8926325
+  },
+  "ABSLAMC": {
+    "sector": "Financial Services",
+    "industry": "Asset Management",
+    "pe": 25.16,
+    "profitGrowth": -8.9,
+    "roe": 26.5,
+    "mcapCr": 25447.4,
+    "ts": 1797883555.1499336
+  },
+  "ACC": {
+    "sector": "Basic Materials",
+    "industry": "Building Materials",
+    "pe": 23.09,
+    "profitGrowth": -91.7,
+    "roe": 4.3,
+    "mcapCr": 19725.2,
+    "ts": 1797883555.5325127
+  },
+  "ACCELYA": {
+    "sector": "Technology",
+    "industry": "Information Technology Services",
+    "pe": 15.06,
+    "profitGrowth": -2.6,
+    "roe": null,
+    "mcapCr": 1424.7,
+    "ts": 1797883555.7383323
+  },
+  "ACE": {
+    "sector": "Industrials",
+    "industry": "Farm & Heavy Construction Machinery",
+    "pe": 29.86,
+    "profitGrowth": 82.3,
+    "roe": 25.2,
+    "mcapCr": 15691.4,
+    "ts": 1797883555.933196
+  },
+  "ACEINTEG": {
+    "sector": "Industrials",
+    "industry": "Staffing & Employment Services",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -6.2,
+    "mcapCr": 15.6,
+    "ts": 1797883556.1290905
+  },
+  "ACEVECTOR": {
+    "sector": "Consumer Cyclical",
+    "industry": "Internet Retail",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -17.1,
+    "mcapCr": 862.5,
+    "ts": 1797883556.3058324
+  },
+  "ACGL": {
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Parts",
+    "pe": 17.37,
+    "profitGrowth": -9.8,
+    "roe": 19.0,
+    "mcapCr": 960.0,
+    "ts": 1797883556.500095
+  },
+  "ACI": {
+    "sector": "Basic Materials",
+    "industry": "Chemicals",
+    "pe": 68.47,
+    "profitGrowth": 10.2,
+    "roe": 5.1,
+    "mcapCr": 6864.0,
+    "ts": 1797883556.6712656
+  },
+  "ACL": {
+    "sector": "Basic Materials",
+    "industry": "Building Materials",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -129.2,
+    "mcapCr": 341.0,
+    "ts": 1797883556.9005547
+  },
+  "ACMESOLAR": {
+    "sector": "Utilities",
+    "industry": "Utilities - Renewable",
+    "pe": 34.84,
+    "profitGrowth": 99.5,
+    "roe": 11.5,
+    "mcapCr": 28264.6,
+    "ts": 1797883557.0805683
+  },
+  "ACSTECH": {
+    "sector": "Technology",
+    "industry": "Information Technology Services",
+    "pe": 36.59,
+    "profitGrowth": 94.9,
+    "roe": 12.0,
+    "mcapCr": 734.6,
+    "ts": 1797883557.2379162
+  },
+  "ACUTAAS": {
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "pe": 80.67,
+    "profitGrowth": 72.8,
+    "roe": 26.1,
+    "mcapCr": 35663.9,
+    "ts": 1797883557.4738648
+  },
+  "ADANIENSOL": {
+    "sector": "Utilities",
+    "industry": "Utilities - Independent Power Producers",
+    "pe": 41.13,
+    "profitGrowth": 148.0,
+    "roe": 13.7,
+    "mcapCr": 155278.5,
+    "ts": 1797883557.6420627
+  },
+  "ADDIND": {
+    "sector": "Consumer Cyclical",
+    "industry": "Textile Manufacturing",
+    "pe": 43.75,
+    "profitGrowth": -94.4,
+    "roe": 2.1,
+    "mcapCr": 75.6,
+    "ts": 1797883557.8336496
+  },
+  "ADFFOODS": {
+    "sector": "Consumer Defensive",
+    "industry": "Packaged Foods",
+    "pe": 30.07,
+    "profitGrowth": -3.8,
+    "roe": 16.0,
+    "mcapCr": 2689.4,
+    "ts": 1797883558.0476637
+  },
+  "ADL": {
+    "sector": "Consumer Cyclical",
+    "industry": "Furnishings, Fixtures & Appliances",
+    "pe": null,
+    "profitGrowth": -68.0,
+    "roe": -0.4,
+    "mcapCr": 39.1,
+    "ts": 1797883558.2526255
+  },
+  "ADROITIND": {
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Parts",
+    "pe": 21.96,
+    "profitGrowth": 72.1,
+    "roe": null,
+    "mcapCr": 691.7,
+    "ts": 1797883558.4119017
+  },
+  "ADROITINFO": {
+    "sector": "Technology",
+    "industry": "Information Technology Services",
+    "pe": 32.98,
+    "profitGrowth": -14.3,
+    "roe": 3.8,
+    "mcapCr": 102.7,
+    "ts": 1797883558.7053685
+  },
+  "ADVAIT": {
+    "sector": "Industrials",
+    "industry": "Specialty Industrial Machinery",
+    "pe": 27.95,
+    "profitGrowth": 74.4,
+    "roe": 24.1,
+    "mcapCr": 1857.7,
+    "ts": 1797883558.8748207
+  },
+  "ADVANCE": {
+    "sector": "Basic Materials",
+    "industry": "Agricultural Inputs",
+    "pe": 16.24,
+    "profitGrowth": -47.9,
+    "roe": 17.0,
+    "mcapCr": 716.1,
+    "ts": 1797883559.072907
+  },
+  "ADVANIHOTR": {
+    "sector": "Consumer Cyclical",
+    "industry": "Lodging",
+    "pe": 21.0,
+    "profitGrowth": null,
+    "roe": 7.0,
+    "mcapCr": 427.2,
+    "ts": 1797883559.2934911
+  },
+  "ADVENZYMES": {
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "pe": 19.95,
+    "profitGrowth": 11.6,
+    "roe": 11.0,
+    "mcapCr": 3300.7,
+    "ts": 1797883559.5048435
+  },
+  "AEGISLOG": {
+    "sector": "Energy",
+    "industry": "Oil & Gas Refining & Marketing",
+    "pe": 37.27,
+    "profitGrowth": 44.9,
+    "roe": 17.3,
+    "mcapCr": 56191.0,
+    "ts": 1797883559.7148073
+  },
+  "AEGISVOPAK": {
+    "sector": "Energy",
+    "industry": "Oil & Gas Equipment & Services",
+    "pe": 122.13,
+    "profitGrowth": 59.2,
+    "roe": 7.0,
+    "mcapCr": 34641.4,
+    "ts": 1797883559.9253159
+  },
+  "AEPL": {
+    "sector": "Industrials",
+    "industry": "Electrical Equipment & Parts",
+    "pe": 56.75,
+    "profitGrowth": -71.4,
+    "roe": 6.6,
+    "mcapCr": 341.9,
+    "ts": 1797883560.0999043
+  },
+  "AEROENTER": {
+    "sector": "Industrials",
+    "industry": "Specialty Industrial Machinery",
+    "pe": 8.97,
+    "profitGrowth": 84.6,
+    "roe": 20.2,
+    "mcapCr": 1517.9,
+    "ts": 1797883560.2724123
+  },
+  "AEROFLEX": {
+    "sector": "Industrials",
+    "industry": "Metal Fabrication",
+    "pe": 69.69,
+    "profitGrowth": 150.9,
+    "roe": 20.9,
+    "mcapCr": 6630.4,
+    "ts": 1797883560.4967723
+  },
+  "AEROPLANE": {
+    "sector": "Consumer Defensive",
+    "industry": "Farm Products",
+    "pe": 21.81,
+    "profitGrowth": 0.0,
+    "roe": null,
+    "mcapCr": 2936.0,
+    "ts": 1797883560.6689303
+  },
+  "AETHER": {
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "pe": 108.23,
+    "profitGrowth": 25.6,
+    "roe": 10.1,
+    "mcapCr": 26955.8,
+    "ts": 1797883560.8915153
+  },
+  "AFIL": {
+    "sector": "Financial Services",
+    "industry": "Credit Services",
+    "pe": 8.81,
+    "profitGrowth": 8.3,
+    "roe": 10.5,
+    "mcapCr": 398.7,
+    "ts": 1797883561.089903
+  },
+  "AGARIND": {
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "pe": 13.53,
+    "profitGrowth": 29.6,
+    "roe": 6.5,
+    "mcapCr": 601.2,
+    "ts": 1797883561.2551754
+  },
+  "AGARWALEYE": {
+    "sector": "Healthcare",
+    "industry": "Medical Instruments & Supplies",
+    "pe": 106.03,
+    "profitGrowth": 76.3,
+    "roe": 9.7,
+    "mcapCr": 19560.3,
+    "ts": 1797883561.4969475
+  },
+  "AGASTYAEN": {
+    "sector": "Basic Materials",
+    "industry": "Chemicals",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -31.6,
+    "mcapCr": 94.4,
+    "ts": 1797883561.7398663
+  },
+  "AGIIL": {
+    "sector": "Real Estate",
+    "industry": "Real Estate - Development",
+    "pe": 44.8,
+    "profitGrowth": 36.4,
+    "roe": 25.2,
+    "mcapCr": 5184.9,
+    "ts": 1797883561.9171705
+  },
+  "AGL": {
+    "sector": "Industrials",
+    "industry": "Integrated Freight & Logistics",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": null,
+    "mcapCr": 1208.8,
+    "ts": 1797883562.1396885
+  },
+  "AGOL": {
+    "sector": "Consumer Cyclical",
+    "industry": "Luxury Goods",
+    "pe": 7.68,
+    "profitGrowth": -12.0,
+    "roe": 11.5,
+    "mcapCr": 151.0,
+    "ts": 1797883562.4973235
+  },
+  "AGRITECH": {
+    "sector": "Consumer Defensive",
+    "industry": "Farm Products",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": null,
+    "mcapCr": 49.7,
+    "ts": 1797883562.7089515
+  },
+  "AGROPHOS": {
+    "sector": "Basic Materials",
+    "industry": "Agricultural Inputs",
+    "pe": 5.64,
+    "profitGrowth": null,
+    "roe": 10.4,
+    "mcapCr": 45.6,
+    "ts": 1797883562.9383683
+  },
+  "AGSTRA": {
+    "sector": "Technology",
+    "industry": "Software - Infrastructure",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": null,
+    "mcapCr": 25.0,
+    "ts": 1797883563.1109111
+  },
+  "AHCL": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 50.7,
+    "profitGrowth": 44.1,
+    "roe": 16.4,
+    "mcapCr": 1347.4,
+    "ts": 1797883563.383009
+  },
+  "AHLEAST": {
+    "sector": "Consumer Cyclical",
+    "industry": "Lodging",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -17.7,
+    "mcapCr": 238.7,
+    "ts": 1797883563.99655
+  },
+  "AHLWEST": {
+    "sector": "Consumer Cyclical",
+    "industry": "Lodging",
+    "pe": 10.5,
+    "profitGrowth": -42.6,
+    "roe": null,
+    "mcapCr": 637.3,
+    "ts": 1797883564.3220232
+  },
+  "AIIL": {
+    "sector": "Financial Services",
+    "industry": "Capital Markets",
+    "pe": 24.52,
+    "profitGrowth": -45.6,
+    "roe": 10.0,
+    "mcapCr": 43595.0,
+    "ts": 1797883564.563872
+  },
+  "AIROLAM": {
+    "sector": "Consumer Cyclical",
+    "industry": "Furnishings, Fixtures & Appliances",
+    "pe": 28.27,
+    "profitGrowth": 61.4,
+    "roe": 8.2,
+    "mcapCr": 152.3,
+    "ts": 1797883564.794573
+  },
+  "AJMERA": {
+    "sector": "Real Estate",
+    "industry": "Real Estate - Development",
+    "pe": 18.25,
+    "profitGrowth": 48.3,
+    "roe": 12.1,
+    "mcapCr": 2679.8,
+    "ts": 1797883564.994898
+  },
+  "AJOONI": {
+    "sector": "Consumer Defensive",
+    "industry": "Packaged Foods",
+    "pe": 11.62,
+    "profitGrowth": -75.0,
+    "roe": 3.9,
+    "mcapCr": 48.1,
+    "ts": 1797883565.1832273
+  },
+  "AKI": {
+    "sector": "Consumer Cyclical",
+    "industry": "Footwear & Accessories",
+    "pe": 23.0,
+    "profitGrowth": -33.3,
+    "roe": 3.1,
+    "mcapCr": 64.1,
+    "ts": 1797883565.3851814
+  },
+  "AKSHARCHEM": {
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "pe": 8.9,
+    "profitGrowth": null,
+    "roe": 10.4,
+    "mcapCr": 256.5,
+    "ts": 1797883565.5866148
+  },
+  "AKUMS": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 38.67,
+    "profitGrowth": 177.1,
+    "roe": 10.9,
+    "mcapCr": 14333.4,
+    "ts": 1797883565.7667997
+  },
+  "ALFREDHE": {
+    "sector": "Industrials",
+    "industry": "Specialty Industrial Machinery",
+    "pe": 5.42,
+    "profitGrowth": -59.5,
+    "roe": null,
+    "mcapCr": 199.4,
+    "ts": 1797883565.929145
+  },
+  "ALGOQUANT": {
+    "sector": "Financial Services",
+    "industry": "Capital Markets",
+    "pe": 45.72,
+    "profitGrowth": -4.5,
+    "roe": 33.5,
+    "mcapCr": 1992.1,
+    "ts": 1797883566.143692
+  },
+  "ALICON": {
+    "sector": "Industrials",
+    "industry": "Metal Fabrication",
+    "pe": 41.31,
+    "profitGrowth": 27.3,
+    "roe": 6.4,
+    "mcapCr": 1641.1,
+    "ts": 1797883566.4165044
+  },
+  "ALIVUS": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 27.09,
+    "profitGrowth": 50.8,
+    "roe": 20.2,
+    "mcapCr": 18035.8,
+    "ts": 1797883566.61325
+  },
+  "ALKALI": {
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "pe": 30.36,
+    "profitGrowth": null,
+    "roe": 6.0,
+    "mcapCr": 75.7,
+    "ts": 1797883566.7805536
+  },
+  "ALKEM": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 29.5,
+    "profitGrowth": -11.7,
+    "roe": 14.2,
+    "mcapCr": 63016.7,
+    "ts": 1797883566.9972641
+  },
+  "ALKYLAMINE": {
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "pe": 29.83,
+    "profitGrowth": 51.8,
+    "roe": null,
+    "mcapCr": 7557.7,
+    "ts": 1797883567.1974988
+  },
+  "ALLDIGI": {
+    "sector": "Industrials",
+    "industry": "Specialty Business Services",
+    "pe": 13.14,
+    "profitGrowth": 50.9,
+    "roe": 37.7,
+    "mcapCr": 1244.4,
+    "ts": 1797883567.366903
+  },
+  "ALPA": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 65.74,
+    "profitGrowth": null,
+    "roe": 1.2,
+    "mcapCr": 106.5,
+    "ts": 1797883567.5918295
+  },
+  "ALPHAGEO": {
+    "sector": "Energy",
+    "industry": "Oil & Gas Equipment & Services",
+    "pe": 17.43,
+    "profitGrowth": null,
+    "roe": 3.2,
+    "mcapCr": 133.0,
+    "ts": 1797883567.8748443
+  },
+  "ALUFLUOR": {
+    "sector": "Basic Materials",
+    "industry": "Chemicals",
+    "pe": 16.96,
+    "profitGrowth": 91.1,
+    "roe": 25.4,
+    "mcapCr": 547.4,
+    "ts": 1797883568.091487
+  },
+  "AMAGI": {
+    "sector": "Technology",
+    "industry": "Software - Application",
+    "pe": 69.32,
+    "profitGrowth": 2625.0,
+    "roe": 12.5,
+    "mcapCr": 12041.3,
+    "ts": 1797883568.3080018
+  },
+  "AMAL": {
+    "sector": "Basic Materials",
+    "industry": "Chemicals",
+    "pe": 25.75,
+    "profitGrowth": 77.8,
+    "roe": null,
+    "mcapCr": null,
+    "ts": 1797883568.496319
+  },
+  "AMARJOTHI": {
+    "sector": "Consumer Cyclical",
+    "industry": "Textile Manufacturing",
+    "pe": 7.2,
+    "profitGrowth": 10.6,
+    "roe": 5.1,
+    "mcapCr": 94.5,
+    "ts": 1797883568.704166
+  },
+  "AMBALALSA": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 22.3,
+    "profitGrowth": null,
+    "roe": 9.5,
+    "mcapCr": 314.5,
+    "ts": 1797883568.8657765
+  },
+  "AMBICAAGAR": {
+    "sector": "Consumer Defensive",
+    "industry": "Household & Personal Products",
+    "pe": 10.84,
+    "profitGrowth": 5.6,
+    "roe": 3.1,
+    "mcapCr": 37.4,
+    "ts": 1797883569.077526
+  },
+  "AMBIKCO": {
+    "sector": "Consumer Cyclical",
+    "industry": "Textile Manufacturing",
+    "pe": 8.86,
+    "profitGrowth": 68.6,
+    "roe": 9.5,
+    "mcapCr": 817.8,
+    "ts": 1797883569.2773097
+  },
+  "AMDIND": {
+    "sector": "Consumer Cyclical",
+    "industry": "Packaging & Containers",
+    "pe": 26.94,
+    "profitGrowth": null,
+    "roe": 2.1,
+    "mcapCr": 89.8,
+    "ts": 1797883569.5229793
+  },
+  "AMJLAND": {
+    "sector": "Real Estate",
+    "industry": "Real Estate - Development",
+    "pe": 8.6,
+    "profitGrowth": 2.5,
+    "roe": 6.0,
+    "mcapCr": 127.6,
+    "ts": 1797883569.7008662
+  },
+  "AMRUTANJAN": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 26.84,
+    "profitGrowth": 23.8,
+    "roe": 15.8,
+    "mcapCr": 1507.0,
+    "ts": 1797883569.9138575
+  },
+  "ANANDRATHI": {
+    "sector": "Financial Services",
+    "industry": "Asset Management",
+    "pe": 92.48,
+    "profitGrowth": -11.9,
+    "roe": 43.0,
+    "mcapCr": 41676.4,
+    "ts": 1797883570.156421
+  },
+  "ANANTRAJ": {
+    "sector": "Real Estate",
+    "industry": "Real Estate - Development",
+    "pe": 23.97,
+    "profitGrowth": 8.5,
+    "roe": 11.4,
+    "mcapCr": 14569.6,
+    "ts": 1797883570.3364553
+  },
+  "ANDHRSUGAR": {
+    "sector": "Basic Materials",
+    "industry": "Chemicals",
+    "pe": 11.03,
+    "profitGrowth": -28.2,
+    "roe": 5.5,
+    "mcapCr": 1049.0,
+    "ts": 1797883570.5605612
+  },
+  "ANDREWYU": {
+    "sector": "Consumer Defensive",
+    "industry": "Farm Products",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -11.1,
+    "mcapCr": 1161.7,
+    "ts": 1797883570.7745657
+  },
+  "ANIKINDS": {
+    "sector": "Consumer Defensive",
+    "industry": "Food Distribution",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -0.5,
+    "mcapCr": 102.6,
+    "ts": 1797883570.9493444
+  },
+  "ANNU": {
+    "sector": "Industrials",
+    "industry": "Infrastructure Operations",
+    "pe": 7.65,
+    "profitGrowth": null,
+    "roe": 23.8,
+    "mcapCr": 237.1,
+    "ts": 1797883571.1772523
+  },
+  "ANSALAPI": {
+    "sector": "Real Estate",
+    "industry": "Real Estate - Development",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": null,
+    "mcapCr": 60.9,
+    "ts": 1797883571.388368
+  },
+  "ANSALBU": {
+    "sector": "Real Estate",
+    "industry": "Real Estate - Development",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -56.7,
+    "mcapCr": 53.4,
+    "ts": 1797883571.6048558
+  },
+  "APARINDS": {
+    "sector": "Industrials",
+    "industry": "Electrical Equipment & Parts",
+    "pe": 44.29,
+    "profitGrowth": 75.5,
+    "roe": 20.6,
+    "mcapCr": 65467.4,
+    "ts": 1797883571.7807446
+  },
+  "APEX": {
+    "sector": "Consumer Defensive",
+    "industry": "Farm Products",
+    "pe": 28.75,
+    "profitGrowth": -82.1,
+    "roe": 7.9,
+    "mcapCr": 1149.8,
+    "ts": 1797883571.992809
+  },
+  "APLAPOLLO": {
+    "sector": "Basic Materials",
+    "industry": "Steel",
+    "pe": 34.76,
+    "profitGrowth": 25.3,
+    "roe": 25.3,
+    "mcapCr": 45522.1,
+    "ts": 1797883572.161904
+  },
+  "APOLLO": {
+    "sector": "Industrials",
+    "industry": "Aerospace & Defense",
+    "pe": 109.36,
+    "profitGrowth": 50.0,
+    "roe": 10.1,
+    "mcapCr": 15523.6,
+    "ts": 1797883572.3692076
+  },
+  "APOLLOHOSP": {
+    "sector": "Healthcare",
+    "industry": "Medical Care Facilities",
+    "pe": 61.36,
+    "profitGrowth": 31.9,
+    "roe": 22.5,
+    "mcapCr": 137975.8,
+    "ts": 1797883572.540635
+  },
+  "APOLLOPIPE": {
+    "sector": "Industrials",
+    "industry": "Building Products & Equipment",
+    "pe": null,
+    "profitGrowth": 52.3,
+    "roe": -1.7,
+    "mcapCr": 1975.0,
+    "ts": 1797883572.7646298
+  },
+  "APOORVA": {
+    "sector": "Financial Services",
+    "industry": "Capital Markets",
+    "pe": 213.85,
+    "profitGrowth": -66.7,
+    "roe": 0.2,
+    "mcapCr": 55.5,
+    "ts": 1797883572.9494574
+  },
+  "APTUS": {
+    "sector": "Financial Services",
+    "industry": "Mortgage Finance",
+    "pe": 7.75,
+    "profitGrowth": 18.4,
+    "roe": 20.3,
+    "mcapCr": 7914.1,
+    "ts": 1797883573.1111097
+  },
+  "ARCL": {
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "pe": 17.52,
+    "profitGrowth": null,
+    "roe": null,
+    "mcapCr": 157.7,
+    "ts": 1797883573.3332996
+  },
+  "ARENTERP": {
+    "sector": "Basic Materials",
+    "industry": "Other Industrial Metals & Mining",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -0.7,
+    "mcapCr": 9.2,
+    "ts": 1797883573.5372422
+  },
+  "ARIHANT": {
+    "sector": "Real Estate",
+    "industry": "Real Estate - Development",
+    "pe": 12.38,
+    "profitGrowth": 4.9,
+    "roe": 18.8,
+    "mcapCr": 879.6,
+    "ts": 1797883573.748668
+  },
+  "ARIHANTSUP": {
+    "sector": "Real Estate",
+    "industry": "Real Estate - Development",
+    "pe": 20.88,
+    "profitGrowth": 10.6,
+    "roe": 9.0,
+    "mcapCr": 696.3,
+    "ts": 1797883574.0315337
+  },
+  "ARIS": {
+    "sector": "Industrials",
+    "industry": "Engineering & Construction",
+    "pe": 24.05,
+    "profitGrowth": 26.8,
+    "roe": 11.5,
+    "mcapCr": 1788.1,
+    "ts": 1797883574.2366848
+  },
+  "ARKADE": {
+    "sector": "Real Estate",
+    "industry": "Real Estate - Development",
+    "pe": null,
+    "profitGrowth": -45.3,
+    "roe": -2.7,
+    "mcapCr": 2250.4,
+    "ts": 1797883574.4132562
+  },
+  "ARMANFIN": {
+    "sector": "Financial Services",
+    "industry": "Credit Services",
+    "pe": 9.53,
+    "profitGrowth": 547.0,
+    "roe": 16.8,
+    "mcapCr": 1521.5,
+    "ts": 1797883574.831421
+  },
+  "ARMEE": {
+    "sector": "Technology",
+    "industry": "Information Technology Services",
+    "pe": 22.27,
+    "profitGrowth": null,
+    "roe": null,
+    "mcapCr": 1069.8,
+    "ts": 1797883575.1208134
+  },
+  "AROGRANITE": {
+    "sector": "Industrials",
+    "industry": "Building Products & Equipment",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -14.5,
+    "mcapCr": 30.5,
+    "ts": 1797883575.3101785
+  },
+  "ARTNIRMAN": {
+    "sector": "Real Estate",
+    "industry": "Real Estate - Development",
+    "pe": 70.33,
+    "profitGrowth": null,
+    "roe": -0.2,
+    "mcapCr": 89.5,
+    "ts": 1797883575.5343142
+  },
+  "ARVEE": {
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "pe": 48.54,
+    "profitGrowth": 25643.5,
+    "roe": 19.0,
+    "mcapCr": 201.7,
+    "ts": 1797883575.7042484
+  },
+  "ASAHISONG": {
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "pe": 8.57,
+    "profitGrowth": 569.1,
+    "roe": 15.3,
+    "mcapCr": 389.2,
+    "ts": 1797883575.891784
+  },
+  "ASAL": {
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Parts",
+    "pe": 18.53,
+    "profitGrowth": 129.2,
+    "roe": 106.7,
+    "mcapCr": 635.3,
+    "ts": 1797883576.0666153
+  },
+  "ASHAPURMIN": {
+    "sector": "Basic Materials",
+    "industry": "Other Industrial Metals & Mining",
+    "pe": 10.79,
+    "profitGrowth": -46.5,
+    "roe": 23.2,
+    "mcapCr": 3904.6,
+    "ts": 1797883576.2905302
+  },
+  "ASHIMASYN": {
+    "sector": "Real Estate",
+    "industry": "Real Estate - Development",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -6.5,
+    "mcapCr": 236.1,
+    "ts": 1797883576.494935
+  },
+  "ASHOKA": {
+    "sector": "Industrials",
+    "industry": "Engineering & Construction",
+    "pe": 1.32,
+    "profitGrowth": null,
+    "roe": 41.0,
+    "mcapCr": 2897.9,
+    "ts": 1797883576.6934197
+  },
+  "ASHOKLEY": {
+    "sector": "Industrials",
+    "industry": "Farm & Heavy Construction Machinery",
+    "pe": 23.54,
+    "profitGrowth": 10.9,
+    "roe": 22.6,
+    "mcapCr": null,
+    "ts": 1797883576.9215908
+  },
+  "ASIANENE": {
+    "sector": "Energy",
+    "industry": "Oil & Gas Equipment & Services",
+    "pe": 17.95,
+    "profitGrowth": null,
+    "roe": 15.0,
+    "mcapCr": 1420.2,
+    "ts": 1797883577.1441426
+  },
+  "ASIANHOTNR": {
+    "sector": "Consumer Cyclical",
+    "industry": "Lodging",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -5.3,
+    "mcapCr": 1250.9,
+    "ts": 1797883577.441379
+  },
+  "ASIANTILES": {
+    "sector": "Industrials",
+    "industry": "Building Products & Equipment",
+    "pe": 136.42,
+    "profitGrowth": -71.4,
+    "roe": -0.0,
+    "mcapCr": 1051.6,
+    "ts": 1797883577.6468513
+  },
+  "ASMS": {
+    "sector": "Technology",
+    "industry": "Information Technology Services",
+    "pe": 23.53,
+    "profitGrowth": -66.7,
+    "roe": 17.8,
+    "mcapCr": 136.1,
+    "ts": 1797883577.818575
+  },
+  "ASPINWALL": {
+    "sector": "Consumer Defensive",
+    "industry": "Farm Products",
+    "pe": 10.17,
+    "profitGrowth": 28.5,
+    "roe": 8.6,
+    "mcapCr": 174.9,
+    "ts": 1797883578.0326607
+  },
+  "ASSAMENT": {
+    "sector": "Financial Services",
+    "industry": "Capital Markets",
+    "pe": 84.32,
+    "profitGrowth": null,
+    "roe": 1.9,
+    "mcapCr": 113.0,
+    "ts": 1797883578.2282948
+  },
+  "ASTAR": {
+    "sector": "Consumer Cyclical",
+    "industry": "Luxury Goods",
+    "pe": 28.68,
+    "profitGrowth": 29.4,
+    "roe": 2.2,
+    "mcapCr": 1008.2,
+    "ts": 1797883578.4772604
+  },
+  "ASTERDM": {
+    "sector": "Healthcare",
+    "industry": "Medical Care Facilities",
+    "pe": 106.29,
+    "profitGrowth": 49.8,
+    "roe": 8.1,
+    "mcapCr": 74403.4,
+    "ts": 1797883578.6677325
+  },
+  "ASTRAL": {
+    "sector": "Industrials",
+    "industry": "Building Products & Equipment",
+    "pe": 57.42,
+    "profitGrowth": -5.8,
+    "roe": 14.2,
+    "mcapCr": 32302.5,
+    "ts": 1797883578.889381
+  },
+  "ASTRAMICRO": {
+    "sector": "Technology",
+    "industry": "Communication Equipment",
+    "pe": 80.56,
+    "profitGrowth": 112.0,
+    "roe": 17.2,
+    "mcapCr": 17715.4,
+    "ts": 1797883579.1158915
+  },
+  "ASTRAZEN": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 85.51,
+    "profitGrowth": 14.9,
+    "roe": 21.2,
+    "mcapCr": 15197.5,
+    "ts": 1797883579.327417
+  },
+  "ATALREAL": {
+    "sector": "Industrials",
+    "industry": "Engineering & Construction",
+    "pe": 14.99,
+    "profitGrowth": 33.3,
+    "roe": 8.8,
+    "mcapCr": 169.0,
+    "ts": 1797883579.532058
+  },
+  "ATHERENERG": {
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Manufacturers",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -6.7,
+    "mcapCr": 87620.7,
+    "ts": 1797883579.7022262
+  },
+  "ATLANTAA": {
+    "sector": "Industrials",
+    "industry": "Infrastructure Operations",
+    "pe": 11.8,
+    "profitGrowth": null,
+    "roe": 10.1,
+    "mcapCr": 243.4,
+    "ts": 1797883579.8757946
+  },
+  "ATLASCYCLE": {
+    "sector": "Consumer Cyclical",
+    "industry": "Leisure",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -2.1,
+    "mcapCr": 54.6,
+    "ts": 1797883580.1293442
+  },
+  "ATULAUTO": {
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Manufacturers",
+    "pe": 22.61,
+    "profitGrowth": -27.0,
+    "roe": 10.0,
+    "mcapCr": 978.9,
+    "ts": 1797883580.3565338
+  },
+  "AUGMONT": {
+    "sector": "Consumer Cyclical",
+    "industry": "Luxury Goods",
+    "pe": null,
+    "profitGrowth": 5.7,
+    "roe": null,
+    "mcapCr": null,
+    "ts": 1797883580.5653305
+  },
+  "AURUM": {
+    "sector": "Real Estate",
+    "industry": "Real Estate Services",
+    "pe": 58.8,
+    "profitGrowth": null,
+    "roe": 1.4,
+    "mcapCr": 2061.0,
+    "ts": 1797883580.7396286
+  },
+  "AUSOMENT": {
+    "sector": "Financial Services",
+    "industry": "Capital Markets",
+    "pe": 6.61,
+    "profitGrowth": 104.5,
+    "roe": 15.6,
+    "mcapCr": 181.8,
+    "ts": 1797883580.916314
+  },
+  "AUSTENG": {
+    "sector": "Industrials",
+    "industry": "Tools & Accessories",
+    "pe": 13.05,
+    "profitGrowth": -26.6,
+    "roe": 5.6,
+    "mcapCr": 51.1,
+    "ts": 1797883581.1300313
+  },
+  "AVALON": {
+    "sector": "Technology",
+    "industry": "Electronic Components",
+    "pe": 99.5,
+    "profitGrowth": 59.2,
+    "roe": 20.5,
+    "mcapCr": 15250.2,
+    "ts": 1797883581.298905
+  },
+  "AVANTEL": {
+    "sector": "Technology",
+    "industry": "Communication Equipment",
+    "pe": 198.18,
+    "profitGrowth": 73.3,
+    "roe": 5.9,
+    "mcapCr": 4003.1,
+    "ts": 1797883581.4906585
+  },
+  "AVANTIFEED": {
+    "sector": "Consumer Defensive",
+    "industry": "Packaged Foods",
+    "pe": 23.59,
+    "profitGrowth": -55.0,
+    "roe": 13.7,
+    "mcapCr": 11189.9,
+    "ts": 1797883581.6618717
+  },
+  "AVG": {
+    "sector": "Industrials",
+    "industry": "Integrated Freight & Logistics",
+    "pe": 7.53,
+    "profitGrowth": 12.8,
+    "roe": 10.0,
+    "mcapCr": 278.0,
+    "ts": 1797883581.839276
+  },
+  "AVTNPL": {
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "pe": 16.5,
+    "profitGrowth": 133.3,
+    "roe": 17.7,
+    "mcapCr": 1701.3,
+    "ts": 1797883582.0956445
+  },
+  "AWFIS": {
+    "sector": "Industrials",
+    "industry": "Rental & Leasing Services",
+    "pe": 17.21,
+    "profitGrowth": 94.6,
+    "roe": 18.0,
+    "mcapCr": 1756.6,
+    "ts": 1797883582.2822897
+  },
+  "AWHCL": {
+    "sector": "Industrials",
+    "industry": "Waste Management",
+    "pe": 21.26,
+    "profitGrowth": null,
+    "roe": 5.7,
+    "mcapCr": 913.3,
+    "ts": 1797883582.4769778
+  },
+  "AWL": {
+    "sector": "Consumer Defensive",
+    "industry": "Packaged Foods",
+    "pe": 17.85,
+    "profitGrowth": -2.1,
+    "roe": 11.1,
+    "mcapCr": 20271.2,
+    "ts": 1797883582.6498473
+  },
+  "AXISCADES": {
+    "sector": "Industrials",
+    "industry": "Engineering & Construction",
+    "pe": null,
+    "profitGrowth": 106.7,
+    "roe": 2.4,
+    "mcapCr": 7675.6,
+    "ts": 1797883582.8568416
+  },
+  "AYE": {
+    "sector": "Financial Services",
+    "industry": "Credit Services",
+    "pe": 15.45,
+    "profitGrowth": 96.6,
+    "roe": 13.1,
+    "mcapCr": 2762.2,
+    "ts": 1797883583.1103597
+  },
+  "AYMSYNTEX": {
+    "sector": "Consumer Cyclical",
+    "industry": "Textile Manufacturing",
+    "pe": 42.31,
+    "profitGrowth": null,
+    "roe": 5.7,
+    "mcapCr": 1440.0,
+    "ts": 1797883583.2669165
+  },
+  "AZADIND": {
+    "sector": "Basic Materials",
+    "industry": "Steel",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": -0.6,
+    "mcapCr": 429.8,
+    "ts": 1797883583.5018377
+  },
+  "BAFNAPH": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 140.75,
+    "profitGrowth": 118.9,
+    "roe": 11.8,
+    "mcapCr": 1588.3,
+    "ts": 1797883583.7034144
+  },
+  "BAGFILMS": {
+    "sector": "Communication Services",
+    "industry": "Broadcasting",
+    "pe": 14.8,
+    "profitGrowth": 300.0,
+    "roe": 3.1,
+    "mcapCr": 80.6,
+    "ts": 1797883583.9161026
+  },
+  "BAHETI": {
+    "sector": "Basic Materials",
+    "industry": "Aluminum",
+    "pe": 29.05,
+    "profitGrowth": 104.3,
+    "roe": 40.7,
+    "mcapCr": 807.9,
+    "ts": 1797883584.0820715
+  },
+  "BAIDFIN": {
+    "sector": "Financial Services",
+    "industry": "Credit Services",
+    "pe": 8.9,
+    "profitGrowth": -13.2,
+    "roe": 7.3,
+    "mcapCr": 150.1,
+    "ts": 1797883584.3193216
+  },
+  "BAJAJ-AUTO": {
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Manufacturers",
+    "pe": 22.06,
+    "profitGrowth": 63.8,
+    "roe": 35.6,
+    "mcapCr": 285246.4,
+    "ts": 1797883584.494929
+  },
+  "BAJAJCON": {
+    "sector": "Consumer Defensive",
+    "industry": "Household & Personal Products",
+    "pe": 18.24,
+    "profitGrowth": 73.8,
+    "roe": 32.5,
+    "mcapCr": 4522.0,
+    "ts": 1797883584.6555266
+  },
+  "BAJAJHCARE": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 60.2,
+    "profitGrowth": 20.5,
+    "roe": 4.8,
+    "mcapCr": 1543.4,
+    "ts": 1797883584.8840573
+  },
+  "BAJAJHFL": {
+    "sector": "Financial Services",
+    "industry": "Mortgage Finance",
+    "pe": 23.45,
+    "profitGrowth": 18.2,
+    "roe": 12.4,
+    "mcapCr": 65807.4,
+    "ts": 1797883585.1222343
+  },
+  "BAJAJHLDNG": {
+    "sector": "Financial Services",
+    "industry": "Asset Management",
+    "pe": 13.99,
+    "profitGrowth": 27.8,
+    "roe": 11.6,
+    "mcapCr": 129990.8,
+    "ts": 1797883585.3266308
+  },
+  "BAJAJINDEF": {
+    "sector": "Industrials",
+    "industry": "Farm & Heavy Construction Machinery",
+    "pe": 30.27,
+    "profitGrowth": -52.0,
+    "roe": 7.5,
+    "mcapCr": 612.2,
+    "ts": 1797883585.5264876
+  },
+  "BALAJEE": {
+    "sector": "Consumer Cyclical",
+    "industry": "Packaging & Containers",
+    "pe": 14.84,
+    "profitGrowth": 53.8,
+    "roe": 3.4,
+    "mcapCr": 157.4,
+    "ts": 1797883585.7326827
+  },
+  "BALAMINES": {
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "pe": 22.45,
+    "profitGrowth": 94.6,
+    "roe": 11.2,
+    "mcapCr": 5336.4,
+    "ts": 1797883585.9229193
+  },
+  "BALAXI": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 47.54,
+    "profitGrowth": null,
+    "roe": null,
+    "mcapCr": 165.3,
+    "ts": 1797883586.0831063
+  },
+  "BALKRISHNA": {
+    "sector": "Consumer Cyclical",
+    "industry": "Packaging & Containers",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": null,
+    "mcapCr": 64.0,
+    "ts": 1797883586.2408
+  },
+  "BALKRISIND": {
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Parts",
+    "pe": 32.32,
+    "profitGrowth": 7.1,
+    "roe": 12.9,
+    "mcapCr": 46048.2,
+    "ts": 1797883586.4197454
+  },
+  "BALMLAWRIE": {
+    "sector": "Industrials",
+    "industry": "Conglomerates",
+    "pe": 9.17,
+    "profitGrowth": 40.2,
+    "roe": 14.5,
+    "mcapCr": 2761.4,
+    "ts": 1797883586.589209
+  },
+  "BALPHARMA": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 20.72,
+    "profitGrowth": 97.8,
+    "roe": 9.6,
+    "mcapCr": 129.3,
+    "ts": 1797883586.749188
+  },
+  "BALUFORGE": {
+    "sector": "Industrials",
+    "industry": "Metal Fabrication",
+    "pe": 21.04,
+    "profitGrowth": 11.5,
+    "roe": 18.7,
+    "mcapCr": 6263.8,
+    "ts": 1797883586.928669
+  },
+  "BANARBEADS": {
+    "sector": "Consumer Cyclical",
+    "industry": "Footwear & Accessories",
+    "pe": 25.69,
+    "profitGrowth": 2940.0,
+    "roe": 4.9,
+    "mcapCr": 75.3,
+    "ts": 1797883587.0982687
+  },
+  "BANARISUG": {
+    "sector": "Consumer Defensive",
+    "industry": "Confectioners",
+    "pe": 34.96,
+    "profitGrowth": -27.5,
+    "roe": 5.9,
+    "mcapCr": 3879.3,
+    "ts": 1797883587.2679927
+  },
+  "BANDHANBNK": {
+    "sector": "Financial Services",
+    "industry": "Banks - Regional",
+    "pe": 13.22,
+    "profitGrowth": 459.4,
+    "roe": 7.3,
+    "mcapCr": 24626.6,
+    "ts": 1797883587.4307768
+  },
+  "BANG": {
+    "sector": "Consumer Cyclical",
+    "industry": "Apparel Manufacturing",
+    "pe": 11.07,
+    "profitGrowth": -72.7,
+    "roe": 3.8,
+    "mcapCr": 39.8,
+    "ts": 1797883587.6769872
+  },
+  "BANKA": {
+    "sector": "Industrials",
+    "industry": "Pollution & Treatment Controls",
+    "pe": 49.17,
+    "profitGrowth": null,
+    "roe": 4.0,
+    "mcapCr": 76.3,
+    "ts": 1797883587.869254
+  },
+  "BANKBARODA": {
+    "sector": "Financial Services",
+    "industry": "Banks - Regional",
+    "pe": 7.26,
+    "profitGrowth": 31.2,
+    "roe": 11.9,
+    "mcapCr": 149426.5,
+    "ts": 1797883588.0349681
+  },
+  "BANKINDIA": {
+    "sector": "Financial Services",
+    "industry": "Banks - Regional",
+    "pe": 5.61,
+    "profitGrowth": 28.4,
+    "roe": 14.1,
+    "mcapCr": 73206.9,
+    "ts": 1797883588.2028325
+  },
+  "BASF": {
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals",
+    "pe": 22.35,
+    "profitGrowth": -42.4,
+    "roe": 14.3,
+    "mcapCr": 12933.7,
+    "ts": 1797883588.4790325
+  },
+  "BAYERCROP": {
+    "sector": "Basic Materials",
+    "industry": "Agricultural Inputs",
+    "pe": 20.95,
+    "profitGrowth": 8.8,
+    "roe": 23.6,
+    "mcapCr": 15681.2,
+    "ts": 1797883588.6491318
+  },
+  "BBL": {
+    "sector": "Industrials",
+    "industry": "Electrical Equipment & Parts",
+    "pe": 20.99,
+    "profitGrowth": 63.1,
+    "roe": 5.8,
+    "mcapCr": 2708.5,
+    "ts": 1797883588.934005
+  },
+  "BBOX": {
+    "sector": "Technology",
+    "industry": "Information Technology Services",
+    "pe": 80.88,
+    "profitGrowth": 25.8,
+    "roe": 20.9,
+    "mcapCr": 19937.3,
+    "ts": 1797883589.1329207
+  },
+  "BBTC": {
+    "sector": "Consumer Defensive",
+    "industry": "Packaged Foods",
+    "pe": 6.48,
+    "profitGrowth": 2.7,
+    "roe": 29.3,
+    "mcapCr": 8436.8,
+    "ts": 1797883589.3860412
+  },
+  "LICI": {
+    "sector": "Financial Services",
+    "industry": "Insurance - Life",
+    "pe": 8.36,
+    "profitGrowth": 758.3,
+    "roe": 40.6,
+    "mcapCr": 519282.3
+  },
+  "TRUALT": {
+    "sector": "Energy",
+    "industry": "Oil & Gas Refining & Marketing",
+    "pe": 10.21,
+    "profitGrowth": null,
+    "roe": 14.5,
+    "mcapCr": 2097.9
+  },
+  "IDEA": {
+    "sector": "Communication Services",
+    "industry": "Telecom Services",
+    "pe": 3.18,
+    "profitGrowth": null,
+    "roe": null,
+    "mcapCr": 117335.5
+  },
+  "RELIANCE": {
+    "sector": "Energy",
+    "industry": "Oil & Gas Refining & Marketing",
+    "pe": 20.35,
+    "profitGrowth": 40.7,
+    "roe": 8.8,
+    "mcapCr": 1671268.6
+  },
+  "ADANIPOWER": {
+    "sector": "Utilities",
+    "industry": "Utilities - Independent Power Producers",
+    "pe": 19.77,
+    "profitGrowth": 134.6,
+    "roe": 27.0,
+    "mcapCr": 360199.5
+  },
+  "JUSTDIAL": {
+    "sector": "Communication Services",
+    "industry": "Internet Content & Information",
+    "pe": 11.2,
+    "profitGrowth": -9.7,
+    "roe": 9.6,
+    "mcapCr": 5744.6
+  },
+  "ZYDUSLIFE": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 31.87,
+    "profitGrowth": -25.8,
+    "roe": 14.7,
+    "mcapCr": 133047.1
+  },
+  "HPCL": {
+    "sector": "Other",
+    "industry": "Other",
+    "pe": null,
+    "profitGrowth": null,
+    "roe": null,
+    "mcapCr": null
+  },
+  "HDFCBANK": {
+    "sector": "Financial Services",
+    "industry": "Banks - Regional",
+    "pe": 18.9,
+    "profitGrowth": 21.3,
+    "roe": 11.0,
+    "mcapCr": 1334767.9
+  },
+  "INFY": {
+    "sector": "Technology",
+    "industry": "Information Technology Services",
+    "pe": 14.89,
+    "profitGrowth": -0.0,
+    "roe": 30.0,
+    "mcapCr": 452904.3
+  },
+  "ICICIBANK": {
+    "sector": "Financial Services",
+    "industry": "Banks - Regional",
+    "pe": 20.18,
+    "profitGrowth": 22.1,
+    "roe": 16.5,
+    "mcapCr": 1164333.1
+  },
+  "TCS": {
+    "sector": "Technology",
+    "industry": "Information Technology Services",
+    "pe": 17.76,
+    "profitGrowth": 15.0,
+    "roe": 45.6,
+    "mcapCr": null
+  },
+  "LT": {
+    "sector": "Industrials",
+    "industry": "Engineering & Construction",
+    "pe": 32.81,
+    "profitGrowth": 32.5,
+    "roe": 17.9,
+    "mcapCr": 585990.4
+  },
+  "SUNPHARMA": {
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "pe": 47.05,
+    "profitGrowth": -36.2,
+    "roe": 13.1,
+    "mcapCr": 515857.0
+  },
+  "SBIN": {
+    "sector": "Financial Services",
+    "industry": "Banks - Regional",
+    "pe": 11.09,
+    "profitGrowth": 20.4,
+    "roe": 14.7,
+    "mcapCr": 1002629.6
+  },
+  "AXISBANK": {
+    "sector": "Financial Services",
+    "industry": "Banks - Regional",
+    "pe": 14.81,
+    "profitGrowth": 39.0,
+    "roe": 13.9,
+    "mcapCr": 434708.0
+  }
+}
