@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIFTY 2026 Strangle Backtester (+/- 200)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0f19;
+      color: #e2e8f0;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0b0f19] text-slate-200">
+
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800 bg-[#0f1624]/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500 font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20">
+          ±50..700
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold text-white sm:text-lg">NIFTY 2026 Short Strangle Backtester (±50 to ±700)</h1>
+          <p class="text-xs text-slate-400">Built for <span class="mono text-slate-300">nifty_2026_0915_1530_50_to_700_FULL_YEAR_2.csv</span> • Full Range 1-Min Engine</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="statusBadge" class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300">
+          Sample Data Active — Upload Full Year CSV
+        </span>
+        <label for="csvUpload" class="cursor-pointer rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-300 transition hover:bg-sky-500/25">
+          📂 Select CSV File
+          <input id="csvUpload" type="file" accept=".csv,.txt" class="hidden" />
+        </label>
+        <button id="btnRun" type="button" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400">
+          Run Backtest ▶
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Inline Status Banner -->
+  <div id="infoBanner" class="mx-auto hidden max-w-7xl px-4 pt-3 sm:px-6">
+    <div class="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-200">
+      <span id="infoBannerText"></span>
+      <button type="button" id="btnCloseBanner" class="ml-3 font-bold text-slate-400 hover:text-white">✕</button>
+    </div>
+  </div>
+
+  <main class="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
+
+    <!-- CSV Dropzone & Progress -->
+    <section id="dropArea" class="rounded-2xl border border-dashed border-slate-700 bg-slate-900/50 p-4 transition hover:border-sky-500/60">
+      <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+        <div>
+          <div class="text-xs font-bold text-white sm:text-sm">
+            Drag & Drop <span class="mono text-sky-300">nifty_2026_0915_1530_50_to_700_FULL_YEAR_2.csv</span> here to load all 2026 trading days
+          </div>
+          <div id="metaLine" class="mt-0.5 text-xs text-slate-400">
+            Active Range: <strong class="text-emerald-400">±50 to ±700 pts</strong> (Default: ±200) • Lot Size: <span class="mono">65</span> • Supports <span class="mono">DD-MM-YYYY HH:MM</span> &amp; <span class="mono">YYYY-MM-DD HH:MM</span>
+          </div>
+        </div>
+        <div id="progressBox" class="hidden min-w-[220px]">
+          <div class="mb-1 flex justify-between text-[11px] font-semibold">
+            <span id="progressText" class="text-sky-300">Loading CSV...</span>
+            <span id="progressPct" class="mono text-emerald-400">0%</span>
+          </div>
+          <div class="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div id="progressBar" class="h-full w-0 bg-emerald-400 transition-all duration-150"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clean Single-Row Control Panel (Focused on +/- 200 Strangle) -->
+    <section class="rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-5 shadow-xl">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-400">Strike Range (±50..700)</label>
+          <select id="selOffset" class="mono mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-emerald-500 focus:outline-none">
+            <option value="50">+/- 50 pts</option>
+            <option value="100">+/- 100 pts</option>
+            <option value="150">+/- 150 pts</option>
+            <option value="200" selected>+/- 200 pts</option>
+            <option value="250">+/- 250 pts</option>
+            <option value="300">+/- 300 pts</option>
+            <option value="350">+/- 350 pts</option>
+            <option value="400">+/- 400 pts</option>
+            <option value="450">+/- 450 pts</option>
+            <option value="500">+/- 500 pts</option>
+            <option value="550">+/- 550 pts</option>
+            <option value="600">+/- 600 pts</option>
+            <option value="650">+/- 650 pts</option>
+            <option value="700">+/- 700 pts</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Start Date</label>
+          <input id="inpStartDate" type="date" class="mono mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">End Date</label>
+          <input id="inpEndDate" type="date" class="mono mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-sky-400">Entry Time</label>
+          <select id="selEntryTime" class="mono mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-sky-500 focus:outline-none"></select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-400">Exit Time</label>
+          <select id="selExitTime" class="mono mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-amber-500 focus:outline-none"></select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-rose-400">Leg SL (%)</label>
+          <input id="inpSlPct" type="number" min="0" step="1" value="30" class="mono mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-rose-300 focus:border-rose-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-400">Leg Target (%)</label>
+          <input id="inpTpPct" type="number" min="0" step="1" value="50" class="mono mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-emerald-300 focus:border-emerald-500 focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-3 text-xs">
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="flex items-center gap-2">
+            <span class="text-slate-400">Lots:</span>
+            <input id="inpLots" type="number" min="1" value="1" class="mono w-16 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-center font-bold text-white" />
+            <span class="text-slate-500">× <span id="lblLotSize" class="mono text-slate-300">65</span> qty</span>
+          </div>
+
+          <label class="flex cursor-pointer items-center gap-2 text-slate-300">
+            <input id="chkTrailCost" type="checkbox" class="h-4 w-4 accent-emerald-500" checked />
+            <span>Move Opposite Leg SL to Cost on SL Hit</span>
+          </label>
+
+          <label class="flex cursor-pointer items-center gap-2 text-amber-300">
+            <input id="chkHedge" type="checkbox" class="h-4 w-4 accent-amber-500" />
+            <span>Include ±700 Hedge Protection (Optional)</span>
+          </label>
+        </div>
+
+        <button id="btnSyncBounds" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-700">
+          Reset Dates &amp; Times to CSV Bounds
+        </button>
+      </div>
+
+      <!-- Quick Range Switcher Pills (+/- 50 to +/- 700) -->
+      <div class="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-800/80 pt-3">
+        <span class="mr-1 text-[11px] font-bold text-slate-400">Quick Range:</span>
+        <div id="rangePills" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- Summary KPI Cards -->
+    <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div class="rounded-2xl border border-slate-800 bg-[#111827] p-4">
+        <div class="text-[11px] font-semibold text-slate-400">Total Net P&amp;L</div>
+        <div id="kpiNetPnl" class="mono mt-1 text-xl font-extrabold text-emerald-400">₹0</div>
+        <div id="kpiDaysCount" class="mono mt-1 text-[11px] text-slate-500">0 Trading Days</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-[#111827] p-4">
+        <div class="text-[11px] font-semibold text-slate-400">Win Rate</div>
+        <div id="kpiWinRate" class="mono mt-1 text-xl font-extrabold text-sky-400">0.0%</div>
+        <div id="kpiWinLoss" class="mono mt-1 text-[11px] font-semibold text-slate-300">0 W / 0 L</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-[#111827] p-4">
+        <div class="text-[11px] font-semibold text-slate-400">Est. Margin &amp; ROI</div>
+        <div id="kpiMargin" class="mono mt-1 text-xl font-extrabold text-amber-300">₹0</div>
+        <div id="kpiRoi" class="mono mt-1 text-[11px] font-semibold text-emerald-400">ROI: 0.0%</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-[#111827] p-4">
+        <div class="text-[11px] font-semibold text-slate-400">Max Drawdown</div>
+        <div id="kpiMaxDD" class="mono mt-1 text-xl font-extrabold text-rose-400">₹0</div>
+        <div id="kpiExpectancy" class="mono mt-1 text-[11px] text-slate-500">Avg/Day: ₹0</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-[#111827] p-4">
+        <div class="text-[11px] font-semibold text-slate-400">Average Win</div>
+        <div id="kpiAvgWin" class="mono mt-1 text-xl font-extrabold text-emerald-400">+₹0</div>
+        <div id="kpiMaxWin" class="mono mt-1 text-[11px] text-slate-500">Best Day: ₹0</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-[#111827] p-4">
+        <div class="text-[11px] font-semibold text-slate-400">Average Loss</div>
+        <div id="kpiAvgLoss" class="mono mt-1 text-xl font-extrabold text-rose-400">-₹0</div>
+        <div id="kpiMaxLoss" class="mono mt-1 text-[11px] text-slate-500">Worst Day: ₹0</div>
+      </div>
+    </section>
+
+    <!-- Equity Curve Canvas -->
+    <section class="rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-5">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="chartTitle" class="text-sm font-bold text-white">Cumulative P&amp;L Curve (±200 Short Strangle)</h2>
+          <p class="text-xs text-slate-400">Daily cumulative equity progression in ₹</p>
+        </div>
+        <button id="btnExportCsv" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-700">
+          ⬇ Export Results CSV
+        </button>
+      </div>
+      <div class="h-60 w-full">
+        <canvas id="equityCanvas" class="h-full w-full rounded-xl bg-slate-950/80"></canvas>
+      </div>
+    </section>
+
+    <!-- Day-by-Day Trade Execution Log -->
+    <section class="overflow-hidden rounded-2xl border border-slate-800 bg-[#111827] shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-3.5 sm:px-6">
+        <div>
+          <h2 id="logTitle" class="text-sm font-bold text-white">Daily Execution Log (CE +200 &amp; PE -200 Entry / Exit)</h2>
+          <p class="text-xs text-slate-400">Exact sell price, buy-back exit price, exit reason (<span class="text-emerald-400">TARGET HIT</span>, <span class="text-rose-400">SL HIT</span>, <span class="text-amber-300">COST SL</span>, <span class="text-sky-300">TIME EXIT</span>), and net day P&amp;L</p>
+        </div>
+        <div class="flex gap-1.5 text-xs">
+          <button type="button" data-f="ALL" class="f-btn rounded-lg bg-slate-800 px-2.5 py-1 font-bold text-white">All</button>
+          <button type="button" data-f="WIN" class="f-btn rounded-lg px-2.5 py-1 font-semibold text-slate-400 hover:text-emerald-300">Wins</button>
+          <button type="button" data-f="LOSS" class="f-btn rounded-lg px-2.5 py-1 font-semibold text-slate-400 hover:text-rose-300">Losses</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[540px]">
+        <table class="w-full text-left text-xs">
+          <thead class="sticky top-0 z-10 border-b border-slate-800 bg-slate-950 text-[11px] uppercase text-slate-400">
+            <tr>
+              <th class="px-3 py-3">Date (Expiry)</th>
+              <th class="px-3 py-3">ATM</th>
+              <th id="thCeHeader" class="px-3 py-3">CE +200 (Sell → Exit)</th>
+              <th class="px-3 py-3">CE Status</th>
+              <th id="thPeHeader" class="px-3 py-3">PE -200 (Sell → Exit)</th>
+              <th class="px-3 py-3">PE Status</th>
+              <th class="px-3 py-3 text-right">Hedge</th>
+              <th class="px-3 py-3 text-right">Day Net P&amp;L</th>
+              <th class="px-3 py-3 text-center">Result</th>
+            </tr>
+          </thead>
+          <tbody id="logBody" class="mono divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const FULL_RANGE_OFFSETS = [50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700];
+    let daysMap = {};       // 'YYYY-MM-DD' -> { date, displayDate, expiry, atm, lotSize, times: [], legs: { 'call_50'..'put_700' } }
+    let dateKeys = [];
+    let availableOffsets = [...FULL_RANGE_OFFSETS];
+    let lotSizeGlobal = 65;
+    let simulatedDays = [];
+    let currentFilter = 'ALL';
+
+    function showBanner(msg) {
+      document.getElementById('infoBannerText').textContent = msg;
+      document.getElementById('infoBanner').classList.remove('hidden');
+    }
+
+    function fmtINR(v) {
+      const n = Math.round(v || 0);
+      return (n < 0 ? '-' : '') + '₹' + Math.abs(n).toLocaleString('en-IN');
+    }
+
+    function fmtSignedINR(v) {
+      const n = Math.round(v || 0);
+      if (n > 0) return '+₹' + n.toLocaleString('en-IN');
+      if (n < 0) return '-₹' + Math.abs(n).toLocaleString('en-IN');
+      return '₹0';
+    }
+
+    // Parse both DD-MM-YYYY HH:MM[:SS] and YYYY-MM-DD HH:MM[:SS]
+    function parseTimestamp(raw) {
+      if (!raw) return null;
+      const clean = raw.trim().replace(/^["']|["']$/g, '');
+      const sp = clean.indexOf(' ');
+      if (sp === -1) return null;
+      const dStr = clean.slice(0, sp).trim();
+      const tStr = clean.slice(sp + 1).trim();
+      const dp = dStr.split(/[-/]/);
+      if (dp.length !== 3) return null;
+
+      let isoDate = '', displayDate = '';
+      if (dp[0].length === 4) {
+        isoDate = `${dp[0]}-${dp[1].padStart(2, '0')}-${dp[2].padStart(2, '0')}`;
+        displayDate = `${dp[2].padStart(2, '0')}-${dp[1].padStart(2, '0')}-${dp[0]}`;
+      } else {
+        isoDate = `${dp[2]}-${dp[1].padStart(2, '0')}-${dp[0].padStart(2, '0')}`;
+        displayDate = `${dp[0].padStart(2, '0')}-${dp[1].padStart(2, '0')}-${dp[2]}`;
+      }
+
+      const tp = tStr.split(':');
+      if (tp.length < 2) return null;
+      const hhmm = `${tp[0].padStart(2, '0')}:${tp[1].padStart(2, '0')}`;
+      return { isoDate, displayDate, hhmm };
+    }
+
+    // =========================================================================
+    // CHUNKED CSV LOADER (HANDLES FULL YEAR CSV WITHOUT BROWSER FREEZE)
+    // =========================================================================
+    async function loadCsvFile(file) {
+      const progressBox = document.getElementById('progressBox');
+      const progressBar = document.getElementById('progressBar');
+      const progressText = document.getElementById('progressText');
+      const progressPct = document.getElementById('progressPct');
+
+      progressBox.classList.remove('hidden');
+      progressBar.style.width = '2%';
+      progressPct.textContent = '2%';
+      progressText.textContent = `Reading ${file.name}...`;
+
+      const CHUNK = 4 * 1024 * 1024;
+      let pos = 0;
+      let leftover = '';
+      let headerIdx = null;
+
+      const tempDays = {};
+      const allTimesSet = new Set();
+      const allOffsetsSet = new Set();
+      let detectedLot = 65;
+      let rowCount = 0;
+
+      while (pos < file.size) {
+        const chunkText = await file.slice(pos, pos + CHUNK).text();
+        pos += CHUNK;
+        const block = leftover + chunkText;
+        const lines = block.split('\n');
+        leftover = pos < file.size ? lines.pop() : '';
+
+        for (let i = 0; i < lines.length; i++) {
+          let line = lines[i];
+          if (line.endsWith('\r')) line = line.slice(0, -1);
+          if (!line) continue;
+
+          const cols = line.split(',');
+          if (!headerIdx) {
+            headerIdx = {};
+            cols.forEach((c, idx) => {
+              headerIdx[c.trim().replace(/^["']|["']$/g, '').toLowerCase()] = idx;
+            });
+            continue;
+          }
+
+          const dt = parseTimestamp(cols[headerIdx['datetime']]);
+          if (!dt) continue;
+
+          const rightRaw = (cols[headerIdx['right']] || '').trim().replace(/^["']|["']$/g, '').toLowerCase();
+          const right = rightRaw.startsWith('c') ? 'call' : rightRaw.startsWith('p') ? 'put' : '';
+          if (!right) continue;
+
+          const offsetPts = parseInt(cols[headerIdx['offset_pts']], 10) || 0;
+          const absOffset = parseInt(cols[headerIdx['abs_offset_pts']], 10) || Math.abs(offsetPts);
+          if (!absOffset) continue;
+
+          const strike = parseInt(cols[headerIdx['strike']] || cols[headerIdx['strike_price']], 10) || 0;
+          const atm = parseInt(cols[headerIdx['atm_strike']], 10) || 0;
+          const expiry = (cols[headerIdx['expiry_used']] || cols[headerIdx['expiry_date']] || '').trim().replace(/^["']|["']$/g, '');
+          const lotVal = parseInt(cols[headerIdx['lot_size_2026']], 10);
+          if (lotVal > 0) detectedLot = lotVal;
+
+          const nakedM = parseFloat(cols[headerIdx['est_naked_margin_per_lot']]) || Math.max(90000, 168000 - absOffset * 42);
+          const hedgedM = parseFloat(cols[headerIdx['est_hedged_margin_per_lot']]) || Math.round(nakedM * 0.42);
+
+          const o = parseFloat(cols[headerIdx['open']]) || 0;
+          const h = parseFloat(cols[headerIdx['high']]) || o;
+          const l = parseFloat(cols[headerIdx['low']]) || o;
+          const c = parseFloat(cols[headerIdx['close']]) || o;
+
+          let dayObj = tempDays[dt.isoDate];
+          if (!dayObj) {
+            dayObj = {
+              date: dt.isoDate,
+              displayDate: dt.displayDate,
+              expiry,
+              atm,
+              lotSize: detectedLot,
+              timesSet: new Set(),
+              legs: {},
+            };
+            tempDays[dt.isoDate] = dayObj;
+          }
+
+          dayObj.timesSet.add(dt.hhmm);
+          allTimesSet.add(dt.hhmm);
+          allOffsetsSet.add(absOffset);
+
+          const key = `${right}_${absOffset}`;
+          if (!dayObj.legs[key]) {
+            dayObj.legs[key] = {
+              strike,
+              right,
+              absOffset,
+              nakedMargin: nakedM,
+              hedgedMargin: hedgedM,
+              bars: {},
+            };
+          }
+          dayObj.legs[key].bars[dt.hhmm] = { o, h, l, c };
+          rowCount++;
+        }
+
+        const pct = Math.min(99, Math.round((pos / file.size) * 100));
+        progressBar.style.width = `${pct}%`;
+        progressPct.textContent = `${pct}%`;
+        progressText.textContent = `Parsed ${rowCount.toLocaleString('en-IN')} rows...`;
+        await new Promise(r => setTimeout(r, 0));
+      }
+
+      const sortedDates = Object.keys(tempDays).sort();
+      sortedDates.forEach(d => {
+        tempDays[d].times = Array.from(tempDays[d].timesSet).sort();
+        delete tempDays[d].timesSet;
+      });
+
+      const sortedTimes = Array.from(allTimesSet).sort();
+      const sortedOffsets = Array.from(allOffsetsSet).sort((a, b) => a - b);
+
+      daysMap = tempDays;
+      dateKeys = sortedDates;
+      availableOffsets = sortedOffsets.length ? sortedOffsets : [...FULL_RANGE_OFFSETS];
+      lotSizeGlobal = detectedLot;
+
+      progressBar.style.width = '100%';
+      progressPct.textContent = '100%';
+      progressText.textContent = `Done: ${sortedDates.length} days`;
+      setTimeout(() => progressBox.classList.add('hidden'), 1800);
+
+      document.getElementById('statusBadge').className = 'rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300';
+      document.getElementById('statusBadge').textContent = `${file.name} • ${sortedDates.length} Days Loaded`;
+      document.getElementById('lblLotSize').textContent = detectedLot;
+      document.getElementById('metaLine').innerHTML =
+        `Loaded <strong>${rowCount.toLocaleString('en-IN')}</strong> rows | Range: <span class="mono text-slate-200">${sortedDates[0]}</span> to <span class="mono text-slate-200">${sortedDates[sortedDates.length - 1]}</span> | Candle Window: <span class="mono text-slate-200">${sortedTimes[0]}–${sortedTimes[sortedTimes.length - 1]}</span>`;
+
+      syncControlsWithDataset(sortedDates, sortedTimes, availableOffsets);
+      runBacktest();
+      showBanner(`Successfully loaded ${sortedDates.length} trading days (${rowCount.toLocaleString('en-IN')} 1-min rows) from ${file.name}.`);
+    }
+
+    function syncControlsWithDataset(dates, times, offsets) {
+      const selOff = document.getElementById('selOffset');
+      const prevOff = parseInt(selOff.value, 10) || 200;
+      selOff.innerHTML = '';
+      offsets.forEach(off => {
+        const opt = document.createElement('option');
+        opt.value = off;
+        opt.textContent = `+/- ${off} pts`;
+        if (off === prevOff || (!offsets.includes(prevOff) && off === 200)) opt.selected = true;
+        selOff.appendChild(opt);
+      });
+
+      renderRangePills(offsets, parseInt(selOff.value, 10) || 200);
+
+      document.getElementById('inpStartDate').value = dates[0] || '2026-01-01';
+      document.getElementById('inpEndDate').value = dates[dates.length - 1] || '2026-12-31';
+
+      const selEntry = document.getElementById('selEntryTime');
+      const selExit = document.getElementById('selExitTime');
+      selEntry.innerHTML = '';
+      selExit.innerHTML = '';
+
+      const defEntry = times.includes('09:15') ? '09:15' : times[0];
+      const defExit = times.includes('10:15') ? '10:15' : times[times.length - 1];
+
+      times.forEach(t => {
+        const o1 = document.createElement('option');
+        o1.value = t;
+        o1.textContent = t;
+        if (t === defEntry) o1.selected = true;
+        selEntry.appendChild(o1);
+
+        const o2 = document.createElement('option');
+        o2.value = t;
+        o2.textContent = t;
+        if (t === defExit) o2.selected = true;
+        selExit.appendChild(o2);
+      });
+    }
+
+    function renderRangePills(offsets, activeOff) {
+      const wrap = document.getElementById('rangePills');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      offsets.forEach(off => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = `±${off}`;
+        btn.className = off === activeOff
+          ? 'mono rounded-lg border border-emerald-500 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-extrabold text-emerald-300'
+          : 'mono rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-400 hover:border-slate-500 hover:text-white';
+        btn.addEventListener('click', () => {
+          document.getElementById('selOffset').value = off;
+          renderRangePills(offsets, off);
+          runBacktest();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // BUILT-IN SAMPLE DATA (+/- 50 TO +/- 700 FULL RANGE)
+    // =========================================================================
+    function initSampleData() {
+      const times = [];
+      for (let m = 15; m <= 60; m++) {
+        times.push(m === 60 ? '10:00' : `09:${String(m).padStart(2, '0')}`);
+      }
+      for (let m = 1; m <= 15; m++) {
+        times.push(`10:${String(m).padStart(2, '0')}`);
+      }
+
+      const samples = [
+        { iso: '2026-01-01', disp: '01-01-2026', exp: '06-01-2026', atm: 26150, trend: -0.32, spike: null },
+        { iso: '2026-01-02', disp: '02-01-2026', exp: '06-01-2026', atm: 26200, trend: -0.28, spike: null },
+        { iso: '2026-01-05', disp: '05-01-2026', exp: '06-01-2026', atm: 26100, trend: -0.22, spike: 'call' },
+        { iso: '2026-01-06', disp: '06-01-2026', exp: '06-01-2026', atm: 26050, trend: -0.45, spike: null },
+        { iso: '2026-01-07', disp: '07-01-2026', exp: '13-01-2026', atm: 26250, trend: -0.25, spike: null },
+        { iso: '2026-01-08', disp: '08-01-2026', exp: '13-01-2026', atm: 26300, trend: -0.19, spike: 'put' },
+        { iso: '2026-01-09', disp: '09-01-2026', exp: '13-01-2026', atm: 26200, trend: -0.29, spike: null },
+        { iso: '2026-01-12', disp: '12-01-2026', exp: '13-01-2026', atm: 26350, trend: -0.34, spike: null },
+        { iso: '2026-01-13', disp: '13-01-2026', exp: '13-01-2026', atm: 26400, trend: -0.42, spike: 'call' },
+        { iso: '2026-01-14', disp: '14-01-2026', exp: '20-01-2026', atm: 26300, trend: -0.26, spike: null },
+      ];
+
+      const temp = {};
+      samples.forEach((s, idx) => {
+        const dObj = {
+          date: s.iso,
+          displayDate: s.disp,
+          expiry: s.exp,
+          atm: s.atm,
+          lotSize: 65,
+          times: [...times],
+          legs: {},
+        };
+
+        FULL_RANGE_OFFSETS.forEach(off => {
+          const base = Math.max(4.5, Number((215 * Math.exp(-off / 255)).toFixed(1)));
+          const nakedM = Math.round((168000 - off * 42) / 100) * 100;
+          const hedgedM = Math.round(nakedM * Math.min(0.65, Math.max(0.32, 0.28 + Math.max(100, 700 - off) / 2200)) / 100) * 100;
+
+          ['call', 'put'].forEach(right => {
+            const bars = {};
+            let p = base * (right === 'call' ? 1.03 : 0.97);
+            times.forEach((t, ti) => {
+              const o = Number(p.toFixed(2));
+              let delta = o * (s.trend / times.length) + Math.sin(idx + ti * 0.3) * 0.45;
+              if (off <= 300 && s.spike === right && ti >= 8 && ti <= 24) {
+                delta = o * 0.035;
+              }
+              const c = Math.max(0.5, Number((o + delta).toFixed(2)));
+              const h = Number((Math.max(o, c) * 1.02).toFixed(2));
+              const l = Math.max(0.5, Number((Math.min(o, c) * 0.98).toFixed(2)));
+              bars[t] = { o, h, l, c };
+              p = c;
+            });
+
+            dObj.legs[`${right}_${off}`] = {
+              strike: right === 'call' ? s.atm + off : s.atm - off,
+              right,
+              absOffset: off,
+              nakedMargin: nakedM,
+              hedgedMargin: hedgedM,
+              bars,
+            };
+          });
+        });
+
+        temp[s.iso] = dObj;
+      });
+
+      daysMap = temp;
+      dateKeys = samples.map(s => s.iso);
+      availableOffsets = [...FULL_RANGE_OFFSETS];
+      syncControlsWithDataset(dateKeys, times, [...FULL_RANGE_OFFSETS]);
+      runBacktest();
+    }
+
+    // =========================================================================
+    // SIMULATION ENGINE (+/- 200 SHORT STRANGLE)
+    // =========================================================================
+    function simulateLeg(legObj, sessionTimes, slPct, tpPct) {
+      let entryT = null;
+      for (let i = 0; i < sessionTimes.length - 1; i++) {
+        if (legObj.bars[sessionTimes[i]]) {
+          entryT = sessionTimes[i];
+          break;
+        }
+      }
+      if (!entryT) return null;
+
+      const entryPrice = legObj.bars[entryT].o;
+      const slPrice = slPct > 0 ? entryPrice * (1 + slPct / 100) : null;
+      const tpPrice = tpPct > 0 ? Math.max(0.05, entryPrice * (1 - tpPct / 100)) : null;
+
+      return {
+        legObj,
+        entryT,
+        entryPrice,
+        slPrice,
+        tpPrice,
+        active: true,
+        exitT: entryT,
+        exitPrice: entryPrice,
+        reason: 'TIME EXIT',
+      };
+    }
+
+    function runBacktest() {
+      const offset = parseInt(document.getElementById('selOffset').value, 10) || 200;
+      renderRangePills(availableOffsets, offset);
+      document.getElementById('chartTitle').textContent = `Cumulative P&L Curve (±${offset} Short Strangle)`;
+      document.getElementById('logTitle').textContent = `Daily Execution Log (CE +${offset} & PE -${offset} Entry / Exit)`;
+      document.getElementById('thCeHeader').textContent = `CE +${offset} (Sell → Exit)`;
+      document.getElementById('thPeHeader').textContent = `PE -${offset} (Sell → Exit)`;
+
+      const startDate = document.getElementById('inpStartDate').value;
+      const endDate = document.getElementById('inpEndDate').value;
+      const entryTime = document.getElementById('selEntryTime').value;
+      const exitTime = document.getElementById('selExitTime').value;
+      const slPct = Math.max(0, parseFloat(document.getElementById('inpSlPct').value) || 0);
+      const tpPct = Math.max(0, parseFloat(document.getElementById('inpTpPct').value) || 0);
+      const lots = Math.max(1, parseInt(document.getElementById('inpLots').value, 10) || 1);
+      const trailCost = document.getElementById('chkTrailCost').checked;
+      const useHedge = document.getElementById('chkHedge').checked;
+
+      const results = [];
+      let cumPnl = 0;
+      let peak = 0;
+      let maxDD = 0;
+      let wins = 0;
+      let losses = 0;
+      let winSum = 0;
+      let lossSum = 0;
+      let maxWin = 0;
+      let maxLoss = 0;
+      let marginTotal = 0;
+
+      for (let d = 0; d < dateKeys.length; d++) {
+        const dk = dateKeys[d];
+        if (startDate && dk < startDate) continue;
+        if (endDate && dk > endDate) continue;
+
+        const day = daysMap[dk];
+        if (!day) continue;
+
+        const sessionTimes = day.times.filter(t => t >= entryTime && t <= exitTime);
+        if (sessionTimes.length < 2) continue;
+
+        const ceLeg = day.legs[`call_${offset}`];
+        const peLeg = day.legs[`put_${offset}`];
+        if (!ceLeg || !peLeg) continue;
+
+        const ceState = simulateLeg(ceLeg, sessionTimes, slPct, tpPct);
+        const peState = simulateLeg(peLeg, sessionTimes, slPct, tpPct);
+        if (!ceState || !peState) continue;
+
+        const states = [ceState, peState];
+
+        for (let ti = 1; ti < sessionTimes.length; ti++) {
+          const t = sessionTimes[ti];
+          const isLast = ti === sessionTimes.length - 1;
+
+          for (let s = 0; s < states.length; s++) {
+            const st = states[s];
+            if (!st.active || t <= st.entryT) continue;
+            const bar = st.legObj.bars[t];
+            if (!bar) continue;
+
+            if (st.slPrice !== null && bar.h >= st.slPrice) {
+              st.active = false;
+              st.exitT = t;
+              st.exitPrice = Math.max(st.slPrice, bar.o);
+              st.reason = st.movedToCost ? 'COST SL' : 'SL HIT';
+
+              if (st.reason === 'SL HIT' && trailCost) {
+                const other = states[1 - s];
+                if (other.active) {
+                  other.slPrice = other.entryPrice;
+                  other.movedToCost = true;
+                }
+              }
+            } else if (st.tpPrice !== null && bar.l <= st.tpPrice) {
+              st.active = false;
+              st.exitT = t;
+              st.exitPrice = Math.min(st.tpPrice, bar.o);
+              st.reason = 'TARGET HIT';
+            } else if (isLast) {
+              st.active = false;
+              st.exitT = t;
+              st.exitPrice = bar.o;
+              st.reason = 'TIME EXIT';
+            }
+          }
+        }
+
+        const qty = lots * (day.lotSize || lotSizeGlobal);
+        const cePnl = (ceState.entryPrice - ceState.exitPrice) * qty;
+        const pePnl = (peState.entryPrice - peState.exitPrice) * qty;
+
+        // Optional +/- 700 hedge P&L
+        let hedgePnl = 0;
+        if (useHedge && offset < 700) {
+          const hCe = day.legs['call_700'];
+          const hPe = day.legs['put_700'];
+          const t0 = sessionTimes[0];
+          const tEnd = sessionTimes[sessionTimes.length - 1];
+          if (hCe && hCe.bars[t0] && hCe.bars[tEnd]) {
+            hedgePnl += (hCe.bars[tEnd].o - hCe.bars[t0].o) * qty;
+          }
+          if (hPe && hPe.bars[t0] && hPe.bars[tEnd]) {
+            hedgePnl += (hPe.bars[tEnd].o - hPe.bars[t0].o) * qty;
+          }
+        }
+
+        const dayNet = cePnl + pePnl + hedgePnl;
+        cumPnl += dayNet;
+        if (cumPnl > peak) peak = cumPnl;
+        const dd = peak - cumPnl;
+        if (dd > maxDD) maxDD = dd;
+
+        if (dayNet >= 0) {
+          wins++;
+          winSum += dayNet;
+          if (dayNet > maxWin) maxWin = dayNet;
+        } else {
+          losses++;
+          lossSum += Math.abs(dayNet);
+          if (dayNet < maxLoss) maxLoss = dayNet;
+        }
+
+        const dayMargin = ((useHedge ? ceLeg.hedgedMargin : ceLeg.nakedMargin) + (useHedge ? peLeg.hedgedMargin : peLeg.nakedMargin)) * lots;
+        marginTotal += dayMargin;
+
+        results.push({
+          date: day.date,
+          displayDate: day.displayDate,
+          expiry: day.expiry,
+          atm: day.atm,
+          ce: ceState,
+          pe: peState,
+          hedgePnl,
+          dayNet,
+          cumPnl,
+          isWin: dayNet >= 0,
+        });
+      }
+
+      simulatedDays = results;
+      const totalDays = results.length;
+      const winRate = totalDays ? (wins / totalDays) * 100 : 0;
+      const avgMargin = totalDays ? marginTotal / totalDays : 0;
+      const roi = avgMargin > 0 ? (cumPnl / avgMargin) * 100 : 0;
+
+      const netEl = document.getElementById('kpiNetPnl');
+      netEl.textContent = fmtSignedINR(cumPnl);
+      netEl.className = `mono mt-1 text-xl font-extrabold ${cumPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('kpiDaysCount').textContent = `${totalDays} Trading Days`;
+
+      document.getElementById('kpiWinRate').textContent = `${winRate.toFixed(1)}%`;
+      document.getElementById('kpiWinLoss').innerHTML = `<span class="text-emerald-400">${wins} W</span> / <span class="text-rose-400">${losses} L</span>`;
+
+      document.getElementById('kpiMargin').textContent = fmtINR(avgMargin);
+      document.getElementById('kpiRoi').textContent = `ROI: ${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`;
+
+      document.getElementById('kpiMaxDD').textContent = `-${fmtINR(maxDD)}`;
+      document.getElementById('kpiExpectancy').textContent = `Avg/Day: ${fmtSignedINR(totalDays ? cumPnl / totalDays : 0)}`;
+
+      document.getElementById('kpiAvgWin').textContent = `+${fmtINR(wins ? winSum / wins : 0)}`;
+      document.getElementById('kpiMaxWin').textContent = `Best Day: ${fmtSignedINR(maxWin)}`;
+
+      document.getElementById('kpiAvgLoss').textContent = `-${fmtINR(losses ? lossSum / losses : 0)}`;
+      document.getElementById('kpiMaxLoss').textContent = `Worst Day: ${fmtSignedINR(maxLoss)}`;
+
+      drawEquityChart(results);
+      renderLogTable();
+    }
+
+    function badgeClass(reason) {
+      if (reason === 'TARGET HIT') return 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300';
+      if (reason === 'SL HIT') return 'border-rose-500/40 bg-rose-500/15 text-rose-300';
+      if (reason === 'COST SL') return 'border-amber-500/40 bg-amber-500/15 text-amber-300';
+      return 'border-sky-500/30 bg-sky-500/10 text-sky-300';
+    }
+
+    function renderLogTable() {
+      const tbody = document.getElementById('logBody');
+      tbody.innerHTML = '';
+
+      const rows = simulatedDays.filter(r => {
+        if (currentFilter === 'WIN') return r.isWin;
+        if (currentFilter === 'LOSS') return !r.isWin;
+        return true;
+      });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">No trades found for current filter. Click <strong>Reset Dates &amp; Times to CSV Bounds</strong> above.</td></tr>`;
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      rows.slice(0, 600).forEach(r => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/40';
+        tr.innerHTML = `
+          <td class="px-3 py-2.5 whitespace-nowrap">
+            <div class="font-bold text-slate-200">${r.displayDate}</div>
+            <div class="text-[10px] text-slate-500">Exp: ${r.expiry || 'Weekly'}</div>
+          </td>
+          <td class="px-3 py-2.5 text-slate-300">${r.atm}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap">
+            <span class="text-emerald-300 font-semibold">${r.ce.legObj.strike}CE</span>
+            <span class="text-slate-400 ml-1">₹${r.ce.entryPrice.toFixed(1)} → ₹${r.ce.exitPrice.toFixed(1)}</span>
+            <span class="text-[10px] text-slate-500">(${r.ce.exitT})</span>
+          </td>
+          <td class="px-3 py-2.5 whitespace-nowrap">
+            <span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${badgeClass(r.ce.reason)}">${r.ce.reason}</span>
+          </td>
+          <td class="px-3 py-2.5 whitespace-nowrap">
+            <span class="text-rose-300 font-semibold">${r.pe.legObj.strike}PE</span>
+            <span class="text-slate-400 ml-1">₹${r.pe.entryPrice.toFixed(1)} → ₹${r.pe.exitPrice.toFixed(1)}</span>
+            <span class="text-[10px] text-slate-500">(${r.pe.exitT})</span>
+          </td>
+          <td class="px-3 py-2.5 whitespace-nowrap">
+            <span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${badgeClass(r.pe.reason)}">${r.pe.reason}</span>
+          </td>
+          <td class="px-3 py-2.5 text-right text-slate-400">${fmtSignedINR(r.hedgePnl)}</td>
+          <td class="px-3 py-2.5 text-right font-extrabold ${r.dayNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtSignedINR(r.dayNet)}</td>
+          <td class="px-3 py-2.5 text-center">
+            <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold ${r.isWin ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${r.isWin ? 'WIN' : 'LOSS'}</span>
+          </td>
+        `;
+        frag.appendChild(tr);
+      });
+      tbody.appendChild(frag);
+    }
+
+    function drawEquityChart(results) {
+      const canvas = document.getElementById('equityCanvas');
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+      ctx.clearRect(0, 0, W, H);
+
+      if (!results.length) return;
+      const vals = [0, ...results.map(r => r.cumPnl)];
+      let minV = Math.min(...vals), maxV = Math.max(...vals);
+      if (minV === maxV) { minV -= 1000; maxV += 1000; }
+
+      const padL = 60, padR = 16, padT = 16, padB = 24;
+      const pW = W - padL - padR, pH = H - padT - padB;
+      const xOf = i => padL + (i / Math.max(1, vals.length - 1)) * pW;
+      const yOf = v => padT + ((maxV - v) / (maxV - minV)) * pH;
+
+      ctx.strokeStyle = 'rgba(51,65,85,0.45)';
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'right';
+      for (let g = 0; g <= 4; g++) {
+        const v = minV + ((maxV - minV) * g) / 4;
+        const y = yOf(v);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(W - padR, y);
+        ctx.stroke();
+        ctx.fillText(fmtINR(v), padL - 6, y + 3);
+      }
+
+      ctx.strokeStyle = vals[vals.length - 1] >= 0 ? '#10b981' : '#f43f5e';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      vals.forEach((v, i) => {
+        if (i === 0) ctx.moveTo(xOf(i), yOf(v));
+        else ctx.lineTo(xOf(i), yOf(v));
+      });
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'left';
+      ctx.fillText(results[0].displayDate, padL, H - 6);
+      ctx.textAlign = 'right';
+      ctx.fillText(results[results.length - 1].displayDate, W - padR, H - 6);
+    }
+
+    function exportResultsCsv() {
+      if (!simulatedDays.length) return;
+      const rows = [['Date', 'Expiry', 'ATM', 'CE_Strike', 'CE_Entry', 'CE_Exit', 'CE_Status', 'PE_Strike', 'PE_Entry', 'PE_Exit', 'PE_Status', 'Hedge_PnL', 'Day_Net_PnL', 'Cum_PnL']];
+      simulatedDays.forEach(r => {
+        rows.push([
+          r.displayDate, r.expiry, r.atm,
+          r.ce.legObj.strike, r.ce.entryPrice.toFixed(2), r.ce.exitPrice.toFixed(2), r.ce.reason,
+          r.pe.legObj.strike, r.pe.entryPrice.toFixed(2), r.pe.exitPrice.toFixed(2), r.pe.reason,
+          r.hedgePnl.toFixed(2), r.dayNet.toFixed(2), r.cumPnl.toFixed(2)
+        ]);
+      });
+      const blob = new Blob([rows.map(x => x.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nifty_2026_pm200_backtest_${Date.now()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function boot() {
+      document.getElementById('btnCloseBanner').addEventListener('click', () => {
+        document.getElementById('infoBanner').classList.add('hidden');
+      });
+
+      document.getElementById('csvUpload').addEventListener('change', e => {
+        if (e.target.files && e.target.files[0]) {
+          loadCsvFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      const dropArea = document.getElementById('dropArea');
+      dropArea.addEventListener('dragover', e => { e.preventDefault(); dropArea.classList.add('border-sky-400'); });
+      dropArea.addEventListener('dragleave', () => dropArea.classList.remove('border-sky-400'));
+      dropArea.addEventListener('drop', e => {
+        e.preventDefault();
+        dropArea.classList.remove('border-sky-400');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) loadCsvFile(e.dataTransfer.files[0]);
+      });
+
+      ['selOffset', 'inpStartDate', 'inpEndDate', 'selEntryTime', 'selExitTime', 'inpSlPct', 'inpTpPct', 'inpLots', 'chkTrailCost', 'chkHedge'].forEach(id => {
+        document.getElementById(id).addEventListener('change', runBacktest);
+      });
+
+      document.getElementById('btnRun').addEventListener('click', runBacktest);
+      document.getElementById('btnExportCsv').addEventListener('click', exportResultsCsv);
+      document.getElementById('btnSyncBounds').addEventListener('click', () => {
+        if (!dateKeys.length) return;
+        const firstDay = daysMap[dateKeys[0]];
+        syncControlsWithDataset(dateKeys, firstDay ? firstDay.times : ['09:15', '10:15'], availableOffsets);
+        runBacktest();
+      });
+
+      document.querySelectorAll('.f-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.f-btn').forEach(b => {
+            b.classList.remove('bg-slate-800', 'text-white', 'font-bold');
+            b.classList.add('text-slate-400');
+          });
+          btn.classList.add('bg-slate-800', 'text-white', 'font-bold');
+          btn.classList.remove('text-slate-400');
+          currentFilter = btn.getAttribute('data-f');
+          renderLogTable();
+        });
+      });
+
+      window.addEventListener('resize', () => drawEquityChart(simulatedDays));
+      initSampleData();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
+  </script>
+</body>
+</html>
