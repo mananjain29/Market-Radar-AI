@@ -1,7 +1,8 @@
 """
-NSE A-Z Market Radar AI Scanner (Unified Full Stack)
+NSE A-Z Market Radar AI Scanner (Final Unified Stack)
 - Root/scripts-safe docs/ resolution
-- Daily 1y batch + explicit start/end 5d refresh pass + asOfDate stamping
+- Daily 1y batch + start/end 5d refresh + per-ticker .history() fallback
+- asOfDate stamped on every swing & intraday row
 - All 20 candlestick patterns (10 bullish + 10 bearish)
 - Technicals: RSI(14), EMA20/50/200, ATR(14), volRatio, 52W range, 20D breakout
 - Fundamentals cache (sector, industry, PE, profitGrowth, ROE, mcapCr) + sectorBoosts
@@ -385,10 +386,30 @@ def refresh_latest_daily_bars(symbols: list[str], frames: dict[str, pd.DataFrame
                 continue
             if sym in frames and not frames[sym].empty:
                 combined = pd.concat([frames[sym], sub])
-                combined = combined[~combined.index.duplicated(keep="last")].sort_index()
-                frames[sym] = combined
+                frames[sym] = combined[~combined.index.duplicated(keep="last")].sort_index()
             else:
                 frames[sym] = sub
+
+    # Per-ticker fallback for any symbol still behind target_date
+    for sym in targets[:60]:
+        cur = frames.get(sym)
+        cur_date = str(cur.dropna(subset=["Close"]).index[-1])[:10] if (cur is not None and not cur.dropna(subset=["Close"]).empty) else ""
+        if target_date and cur_date >= target_date:
+            continue
+        try:
+            hist = yf.Ticker(f"{sym}.NS").history(period="5d", interval="1d", auto_adjust=True)
+            if hist is None or hist.empty:
+                continue
+            hist = hist.dropna(subset=["Open", "High", "Low", "Close"])
+            if hist.empty:
+                continue
+            if cur is not None and not cur.empty:
+                combined = pd.concat([cur, hist])
+                frames[sym] = combined[~combined.index.duplicated(keep="last")].sort_index()
+            else:
+                frames[sym] = hist
+        except Exception:
+            continue
 
     print(f"[DAILY_REFRESH] target_date={target_date} refreshed={len(targets)}")
     return frames
@@ -561,7 +582,7 @@ def scan_intraday_candidates(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="NSE Market Radar AI (Unified Full Stack)")
+    parser = argparse.ArgumentParser(description="NSE Market Radar AI (Final Unified Stack)")
     parser.add_argument("--mode", choices=["all", "swing", "intraday"], default="all")
     parser.add_argument("--fundamentals-refresh", type=int, default=120)
     parser.add_argument("--news-limit", type=int, default=50)
