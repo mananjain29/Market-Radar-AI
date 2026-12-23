@@ -51,7 +51,7 @@
     .active-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: 11.5px; color: #93c5fd; }
     .pill { background: rgba(59, 130, 246, 0.18); border: 1px solid rgba(59, 130, 246, 0.45); color: #bfdbfe; padding: 2px 8px; border-radius: 999px; cursor: pointer; }
     .section-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin: 12px 0 8px; letter-spacing: 0.5px; }
-    .notice { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); color: #fde68a; border-radius: 10px; padding: 8px 10px; font-size: 11.5px; margin-bottom: 10px; }
+    .notice { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); color: #fde68a; border-radius: 10px; padding: 8px 10px; font-size: 11.5px; margin-bottom: 10px; line-height: 1.4; }
     .stock-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 9px; cursor: pointer; }
     .stock-card:hover { border-color: var(--blue); }
     .stock-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -73,6 +73,8 @@
     .tag.vol { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
     .tag.warn { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
     .news-line { font-size: 11px; color: #cbd5e1; margin-top: 7px; line-height: 1.35; }
+    .bar-wrap { height: 7px; background: #0b1120; border-radius: 999px; overflow: hidden; margin-top: 6px; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--green)); }
     button.more { width: 100%; background: var(--blue); color: #fff; border: none; border-radius: 10px; padding: 11px; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 6px; }
     .empty { text-align: center; color: var(--muted); padding: 32px 12px; font-size: 13px; }
     .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
@@ -103,10 +105,13 @@
     <div class="controls">
       <button class="btn-sm primary" id="modeSwingBtn" type="button" onclick="setMarketMode('SWING')">Swing (1D • Bull/Short)</button>
       <button class="btn-sm" id="modeIntraBtn" type="button" onclick="setMarketMode('INTRADAY')">Intraday (VWAP/ATR)</button>
+      <button class="btn-sm" id="highConvBtn" type="button" onclick="toggleHighConv()">High-Conviction: OFF</button>
       <button class="btn-sm" id="refreshBtn" type="button" onclick="refreshAll()">Refresh</button>
       <button class="btn-sm" id="runScanBtn" type="button" onclick="triggerCloudScan()">Run Scan</button>
       <button class="btn-sm" id="tokenBtn" type="button" onclick="setGhToken()">Token</button>
     </div>
+
+    <div id="healthBanner"></div>
 
     <div class="panel">
       <div class="controls">
@@ -179,9 +184,10 @@
       ...BEAR_PATS.map((p, idx) => ({ id: "bear_" + idx, cat: "Bearish 10", label: p, tone: "bear", fn: s => (s.patterns || []).includes(p) }))
     ];
 
-    let DATA = { stocks: [], sectorBoosts: [], updatedAt: "", totalScanned: 0 };
-    let INTRA_DATA = { stocks: [], updatedAt: "", totalScanned: 0 };
+    let DATA = { stocks: [], sectorBoosts: [], patternAudit: {}, health: {}, updatedAt: "", totalScanned: 0 };
+    let INTRA_DATA = { stocks: [], health: {}, updatedAt: "", totalScanned: 0 };
     let MARKET_MODE = "SWING";
+    let HIGH_CONV_ONLY = false;
     let selectedIds = new Set(["all"]);
     let selectedSector = "";
     let activeCat = "All";
@@ -189,6 +195,28 @@
 
     const fmt = (v, s = "") => (v === null || v === undefined || v === "" || Number.isNaN(Number(v)) ? "—" : `${v}${s}`);
     const r2 = n => Math.round(n * 100) / 100;
+
+    function toggleHighConv() {
+      HIGH_CONV_ONLY = !HIGH_CONV_ONLY;
+      const btn = document.getElementById("highConvBtn");
+      btn.textContent = HIGH_CONV_ONLY ? "High-Conviction: ON" : "High-Conviction: OFF";
+      btn.className = HIGH_CONV_ONLY ? "btn-sm primary" : "btn-sm";
+      limit = 60;
+      render();
+    }
+
+    function renderHealthBanner() {
+      const h = MARKET_MODE === "INTRADAY" ? (INTRA_DATA.health || {}) : (DATA.health || {});
+      const parts = [];
+      if (h.droppedCount > 0) parts.push(`Dropped/Missing: ${h.droppedCount}`);
+      if (h.staleBarCount > 0) parts.push(`Stale Bars: ${h.staleBarCount}`);
+      if (h.fundamentalsErrors > 0) parts.push(`Fund Err: ${h.fundamentalsErrors}`);
+      if (h.newsErrors > 0) parts.push(`News Err: ${h.newsErrors}`);
+      if (h.fallbackUsed) parts.push("Intraday 1d-fallback active");
+      const el = document.getElementById("healthBanner");
+      if (!parts.length) { el.innerHTML = ""; return; }
+      el.innerHTML = `<div class="notice"><b>Feed Telemetry:</b> ${parts.join(" • ")}${h.survivorshipNote ? ` — ${h.survivorshipNote}` : ""}</div>`;
+    }
 
     function normalizePlan(ltp, rawPlan, atrPct, isShort) {
       const price = Math.max(0.01, Number(ltp) || 1);
@@ -232,6 +260,10 @@
       document.getElementById("clearBtn").onclick = () => {
         selectedIds = new Set(["all"]);
         selectedSector = "";
+        HIGH_CONV_ONLY = false;
+        const btn = document.getElementById("highConvBtn");
+        btn.textContent = "High-Conviction: OFF";
+        btn.className = "btn-sm";
         document.getElementById("qInput").value = "";
         limit = 60; renderViewBar(); renderSectors(); render();
       };
@@ -246,6 +278,7 @@
       document.getElementById("sectorArea").style.display = mode === "SWING" ? "block" : "none";
       document.getElementById("listArea").style.display = mode === "SWING" ? "block" : "none";
       document.getElementById("intraArea").style.display = mode === "INTRADAY" ? "block" : "none";
+      renderHealthBanner();
       if (mode === "INTRADAY") renderIntraday(); else { renderSectors(); render(); }
     }
 
@@ -290,10 +323,7 @@
 
     function renderSectors() {
       const secs = (DATA.sectorBoosts && DATA.sectorBoosts.length) ? DATA.sectorBoosts : deriveClientSectors(DATA.stocks);
-      if (!secs.length) {
-        document.getElementById("sectorArea").innerHTML = "";
-        return;
-      }
+      if (!secs.length) { document.getElementById("sectorArea").innerHTML = ""; return; }
       document.getElementById("sectorArea").innerHTML =
         `<div class="section-title">Sector Analysis &amp; Breadth (${secs.length})</div><div class="sector-grid">` +
         secs.map(sec => {
@@ -316,15 +346,17 @@
       const news = s.news || {};
       const emaStack = [s.aboveEma20 ? "20" : null, s.aboveEma50 ? "50" : null, s.aboveEma200 ? "200" : null].filter(Boolean).join("/") || "None";
       const patTags = (s.patterns || []).map(p => `<span class="tag ${BEAR_PATS.includes(p) ? "warn" : "pattern"}">${p}</span>`).join("");
+      const qualTags = (s.dataQuality || []).map(q => `<span class="tag warn">${q}</span>`).join("");
       const topReasons = (sw.reasons || []).slice(0, 2);
-      const reasonHtml = topReasons.length
-        ? `<div class="news-line"><b>Why ${verdict}:</b> ${topReasons.join(" • ")}</div>`
-        : "";
+      const reasonHtml = topReasons.length ? `<div class="news-line"><b>Why ${verdict}:</b> ${topReasons.join(" • ")}</div>` : "";
+      const scorePct = Math.max(0, Math.min(100, Number(sw.score ?? s.score ?? 0)));
+      const qty = sw.positionSizing?.suggestedQty;
       return `<div class="stock-card" onclick="openStock('${s.symbol}')">
         <div class="stock-top">
-          <div><div class="sym">${s.symbol}</div><div class="sec-sub">${s.sector || "Other"} • Bar ${s.asOfDate || "—"} • ${verdict}</div></div>
+          <div><div class="sym">${s.symbol}</div><div class="sec-sub">${s.sector || "Other"} • Bar ${s.asOfDate || "—"} • ${verdict}${qty != null ? ` • Qty ${qty}` : ""}</div></div>
           <div class="price-box"><div class="ltp">₹${fmt(s.ltp)}</div><div class="chg ${chg >= 0 ? "pos" : "neg"}">${chg >= 0 ? "+" : ""}${chg}%</div></div>
         </div>
+        <div class="bar-wrap"><div class="bar-fill" style="width:${scorePct}%"></div></div>
         <div class="kv-strip">
           <div class="kv"><span>RSI / ATR%</span><b>${fmt(s.rsi)} / ${fmt(s.atrPct, "%")}</b></div>
           <div class="kv"><span>Vol / EMA</span><b>${fmt(s.volRatio, "x")} • ${emaStack}</b></div>
@@ -336,7 +368,7 @@
           <span class="tag ${isShort ? "warn" : "breakout"}">${isShort ? `T2 ₹${plan.t2} < T1 < LTP < SL` : `SL < LTP < T1 < T2 • ${plan.rr1}R`}</span>
           ${s.breakout ? `<span class="tag breakout">20D Breakout</span>` : ""}
           <span class="tag">52W H ${fmt(s.dist52h, "%")}</span>
-          ${patTags}
+          ${qualTags}${patTags}
         </div>
         ${reasonHtml}
         ${(news.headlines && news.headlines[0]) ? `<div class="news-line">${news.headlines[0]}</div>` : ""}
@@ -348,7 +380,8 @@
       document.getElementById("activeBar").innerHTML =
         `<b>${activeViews.length} active:</b> ` +
         activeViews.map(v => `<span class="pill" onclick="toggleView('${v.id}')">${v.label} x</span>`).join("") +
-        (selectedSector ? ` <span class="pill" onclick="toggleSector('${selectedSector.replace(/'/g, "\\'")}')">Sector: ${selectedSector} x</span>` : "");
+        (selectedSector ? ` <span class="pill" onclick="toggleSector('${selectedSector.replace(/'/g, "\\'")}')">Sector: ${selectedSector} x</span>` : "") +
+        (HIGH_CONV_ONLY ? ` <span class="pill" onclick="toggleHighConv()">High-Conviction x</span>` : "");
 
       const mode = document.getElementById("modeSelect").value;
       const sortMode = document.getElementById("sortSelect").value;
@@ -356,6 +389,11 @@
 
       let list = (DATA.stocks || []).filter(s => {
         if (selectedSector && (s.sector || "Other") !== selectedSector) return false;
+        if (HIGH_CONV_ONLY) {
+          const v = s.swing?.verdict || "WAIT";
+          const rLen = (s.swing?.reasons || []).length;
+          if ((v !== "BUY" && v !== "SELL") || rLen < 2) return false;
+        }
         const ok = activeViews.length === 0 ? true
           : (mode === "AND" ? activeViews.every(v => v.fn(s)) : activeViews.some(v => v.fn(s)));
         if (!ok) return false;
@@ -486,6 +524,17 @@
         ? (intra.reasons || [])
         : (isShort ? (s?.swingPlans?.bear?.reasons || []) : (s?.swingPlans?.bull?.reasons || []));
 
+      const ps = (isShort ? s?.swingPlans?.bear?.positionSizing : s?.swingPlans?.bull?.positionSizing) || s?.swing?.positionSizing;
+      const sizingHtml = ps
+        ? `<div class="metric" style="margin:8px 0;"><div class="metric-label">Risk &amp; Sizing (${ps.riskPct}% of ₹${ps.capital})</div><div class="metric-val">Qty ${ps.suggestedQty} • Risk ₹${ps.riskRupees} • Notional ₹${ps.estNotional} • Est Cost ${ps.estRoundTripCostPct}%</div><div class="sec-sub">${ps.executionNote}</div></div>`
+        : "";
+
+      const audit = DATA.patternAudit || {};
+      const patAuditHtml = (s?.patterns || []).map(p => {
+        const a = audit[p];
+        return a ? `<span class="tag pattern">${p}: OOS ${a.oosWinRatePct}% win • ${a.oosAvgR}R (vs B&amp;H ${a.oosEdgeVsBhR >= 0 ? "+" : ""}${a.oosEdgeVsBhR}R, n=${a.samples})</span>` : `<span class="tag pattern">${p}</span>`;
+      }).join("");
+
       const reasonsBox = `
         <div class="metric" style="margin:10px 0;border-color:${isShort ? "rgba(239,68,68,0.45)" : "rgba(16,185,129,0.45)"};">
           <div class="metric-label" style="color:${isShort ? "#fca5a5" : "#6ee7b7"};font-weight:700;">
@@ -494,6 +543,7 @@
           <ul style="margin:6px 0 0 16px;font-size:12px;line-height:1.5;color:#e5e7eb;">
             ${activeReasons.map(r => `<li>${r}</li>`).join("") || "<li>No strong signals — wait for confirmation</li>"}
           </ul>
+          ${patAuditHtml ? `<div class="tags" style="margin-top:8px;">${patAuditHtml}</div>` : ""}
         </div>
       `;
 
@@ -519,6 +569,7 @@
           <div class="metric"><div class="metric-label">SELL Plan (Swing)</div><div class="metric-val">Score ${fmt(s?.swingPlans?.bear?.score)} • SL ₹${bearPlan.sl} • T1 ₹${bearPlan.t1}</div></div>
           <div class="metric"><div class="metric-label">ML 5d / News</div><div class="metric-val">${s?.ml?.probUp5d != null ? (s.ml.probUp5d * 100).toFixed(1) + "%" : "—"} • ${s?.news?.label || "Neutral"}</div></div>
         </div>
+        ${sizingHtml}
         ${reasonsBox}
         <div class="chart-box">
           <canvas id="levelCanvas" style="width:100%;height:230px;display:block;"></canvas>
@@ -558,6 +609,7 @@
         const tf = INTRA_DATA.timeframe || "5m";
         document.getElementById("metaInfo").innerHTML =
           `<b>${DATA.totalScanned || (DATA.stocks || []).length}</b> NSE • Bar ${barDate} • ${tf}<br>${DATA.updatedAt || ""}`;
+        renderHealthBanner();
         if (MARKET_MODE === "INTRADAY") renderIntraday();
         else { renderSectors(); render(); }
       } finally {
