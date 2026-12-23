@@ -273,8 +273,23 @@
       limit = 60; renderSectors(); render();
     }
 
+    function deriveClientSectors(stocks) {
+      const map = new Map();
+      for (const s of stocks || []) {
+        const sec = s.sector || "Other";
+        if (!map.has(sec)) map.set(sec, []);
+        map.get(sec).push(s);
+      }
+      return [...map.entries()].map(([sector, rows]) => {
+        const avgChgPct = r2(rows.reduce((a, r) => a + Number(r.chgPct ?? 0), 0) / rows.length);
+        const avgSwingScore = r2(rows.reduce((a, r) => a + Number(r.swing?.score ?? r.score ?? 0), 0) / rows.length);
+        const advancePct = r2(rows.filter(r => Number(r.chgPct ?? 0) > 0).length / rows.length * 100);
+        return { sector, count: rows.length, avgChgPct, avgSwingScore, advancePct };
+      }).sort((a, b) => (b.avgSwingScore - a.avgSwingScore) || (b.avgChgPct - a.avgChgPct)).slice(0, 12);
+    }
+
     function renderSectors() {
-      const secs = DATA.sectorBoosts || [];
+      const secs = (DATA.sectorBoosts && DATA.sectorBoosts.length) ? DATA.sectorBoosts : deriveClientSectors(DATA.stocks);
       if (!secs.length) {
         document.getElementById("sectorArea").innerHTML = "";
         return;
