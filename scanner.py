@@ -1,5 +1,5 @@
 """
-NSE A-Z Market Radar AI Scanner (Final Unified Stack)
+NSE A-Z Market Radar AI Scanner (Complete with Trade Justifications)
 - Root/scripts-safe docs/ resolution
 - Daily 1y batch + start/end 5d refresh + per-ticker .history() fallback
 - asOfDate stamped on every swing & intraday row
@@ -7,6 +7,7 @@ NSE A-Z Market Radar AI Scanner (Final Unified Stack)
 - Technicals: RSI(14), EMA20/50/200, ATR(14), volRatio, 52W range, 20D breakout
 - Fundamentals cache (sector, industry, PE, profitGrowth, ROE, mcapCr) + sectorBoosts
 - ML 5-day probability (HistGradientBoostingClassifier) + Google News RSS sentiment
+- Data-backed BUY / SELL / WAIT verdicts + explicit reasons[] for swing & intraday
 - Directional Bullish & Bearish Swing plans (swing + swingPlans)
 - Directional Intraday VWAP/ATR plans (5m -> 15m -> 1d-fallback)
 """
@@ -133,6 +134,69 @@ def directional_levels(ltp: float, atr: float, is_short: bool) -> tuple[float, f
         t2 = round(ltp_safe + 3.8 * atr_safe, 2)
         rr1 = round((t1 - ltp_safe) / max(0.01, ltp_safe - sl), 1)
     return sl, t1, t2, rr1
+
+
+def build_trade_reasons(s: dict[str, Any], is_short: bool) -> list[str]:
+    reasons: list[str] = []
+    rsi = float(s.get("rsi") or 50.0)
+    vol_r = float(s.get("volRatio") or 0.0)
+    chg = float(s.get("chgPct") or 0.0)
+    dist_52h = float(s.get("dist52h") or 0.0)
+    pe = s.get("pe")
+    roe = s.get("roe")
+    growth = s.get("profitGrowth")
+    ml_prob = (s.get("ml") or {}).get("probUp5d")
+    news = s.get("news") or {}
+    pats = s.get("patterns") or []
+
+    if is_short:
+        if not s.get("aboveEma200"):
+            reasons.append("Trading below EMA 200 (long-term downtrend)")
+        if not s.get("aboveEma50") and not s.get("aboveEma20"):
+            reasons.append("Below both EMA 20 & EMA 50 (weak momentum)")
+        if vol_r >= 1.8 and chg < 0:
+            reasons.append(f"Heavy selling volume ({vol_r:.1f}x avg) on down day ({chg:.1f}%)")
+        bear_pats = [p for p in pats if p in BEARISH_20_NAMES]
+        if bear_pats:
+            reasons.append(f"Bearish pattern: {', '.join(bear_pats)}")
+        if rsi >= 65:
+            reasons.append(f"Overbought RSI ({rsi:.1f}) prone to pullback")
+        elif 30 <= rsi <= 48 and chg < 0:
+            reasons.append(f"Weak RSI ({rsi:.1f}) with negative price action")
+        if dist_52h <= -25:
+            reasons.append(f"Deep drawdown ({dist_52h:.1f}% off 52W high)")
+        if growth is not None and growth < 0:
+            reasons.append(f"Negative profit growth ({growth:.1f}%)")
+        if ml_prob is not None and ml_prob <= 0.38:
+            reasons.append(f"ML 5d model cautious ({ml_prob * 100:.0f}% up-prob)")
+        if (news.get("score") or 0) <= -0.25:
+            reasons.append(f"Bearish news sentiment ({news.get('score')})")
+    else:
+        if s.get("aboveEma200"):
+            reasons.append("Trading above EMA 200 (long-term uptrend)")
+        if s.get("aboveEma50") and s.get("aboveEma20"):
+            reasons.append("Above both EMA 20 & EMA 50 (bullish stack)")
+        if s.get("breakout"):
+            reasons.append(f"20-day high breakout on {vol_r:.1f}x volume")
+        elif vol_r >= 1.5 and chg > 0:
+            reasons.append(f"Strong accumulation volume ({vol_r:.1f}x avg)")
+        bull_pats = [p for p in pats if p in BULLISH_20_NAMES]
+        if bull_pats:
+            reasons.append(f"Bullish pattern: {', '.join(bull_pats)}")
+        if 45 <= rsi <= 70:
+            reasons.append(f"Healthy RSI momentum ({rsi:.1f})")
+        if dist_52h >= -10:
+            reasons.append(f"Near 52W high ({dist_52h:.1f}% away)")
+        if growth is not None and growth > 15:
+            reasons.append(f"Strong profit growth (+{growth:.1f}%)")
+        if pe is not None and 5 < pe < 45 and (roe is None or roe >= 12):
+            reasons.append(f"Reasonable P/E ({pe}) & ROE ({roe if roe is not None else '—'}%)")
+        if ml_prob is not None and ml_prob >= 0.62:
+            reasons.append(f"ML 5d model bullish ({ml_prob * 100:.0f}% up-prob)")
+        if (news.get("score") or 0) >= 0.25:
+            reasons.append(f"Bullish news sentiment ({news.get('score')})")
+
+    return reasons if reasons else ["No strong directional trigger — wait for confirmation"]
 
 
 def detect_all_20_patterns_at(
@@ -390,7 +454,6 @@ def refresh_latest_daily_bars(symbols: list[str], frames: dict[str, pd.DataFrame
             else:
                 frames[sym] = sub
 
-    # Per-ticker fallback for any symbol still behind target_date
     for sym in targets[:60]:
         cur = frames.get(sym)
         cur_date = str(cur.dropna(subset=["Close"]).index[-1])[:10] if (cur is not None and not cur.dropna(subset=["Close"]).empty) else ""
@@ -544,12 +607,29 @@ def scan_intraday_candidates(
                 bias = "LONG_INTRADAY" if (ltp >= vwap and rsi_iv >= 52) else ("SHORT_INTRADAY" if ltp < vwap else "WAIT")
                 is_short = bias == "SHORT_INTRADAY"
                 sl, t1, t2, _ = directional_levels(ltp, atr_iv, is_short=is_short)
+
+                reasons: list[str] = []
+                if bias == "LONG_INTRADAY":
+                    reasons.append(f"LTP ₹{ltp:.2f} above VWAP ₹{vwap:.2f}")
+                    reasons.append(f"Intraday RSI strong ({rsi_iv:.1f} >= 52)")
+                    if vol_burst >= 1.5:
+                        reasons.append(f"Volume burst ({vol_burst:.1f}x avg)")
+                elif bias == "SHORT_INTRADAY":
+                    reasons.append(f"LTP ₹{ltp:.2f} below VWAP ₹{vwap:.2f}")
+                    reasons.append(f"Intraday RSI weak ({rsi_iv:.1f})")
+                    if vol_burst >= 1.5:
+                        reasons.append(f"Heavy sell volume ({vol_burst:.1f}x avg)")
+                else:
+                    reasons.append(f"Sideways near VWAP (RSI {rsi_iv:.1f}) — wait for trigger")
+                if pats:
+                    reasons.append(f"Candle pattern: {', '.join(pats)}")
+
                 rows.append({
                     "symbol": sym, "mode": "INTRADAY", "timeframe": interval,
                     "asOfDate": str(sub.index[-1])[:10],
                     "ltp": round(ltp, 2), "vwap": round(vwap, 2), "aboveVwap": bool(ltp >= vwap),
                     "rsi5m": round(rsi_iv, 1), "volBurst": round(vol_burst, 2),
-                    "patterns": pats, "bias": bias,
+                    "patterns": pats, "bias": bias, "reasons": reasons,
                     "sl": sl, "target1": t1, "target2": t2,
                 })
             except Exception as exc:
@@ -569,12 +649,16 @@ def scan_intraday_candidates(
         rsi = float(s.get("rsi") or 50.0)
         bias = "LONG_INTRADAY" if (s.get("aboveEma20") and rsi >= 52) else ("SHORT_INTRADAY" if not s.get("aboveEma20") else "WAIT")
         sl, t1, t2, _ = directional_levels(ltp, atr_est, is_short=(bias == "SHORT_INTRADAY"))
+        reasons = [
+            "1D fallback mode (5m/15m unavailable)",
+            f"EMA 20 {'above' if s.get('aboveEma20') else 'below'} LTP • RSI {rsi:.1f}",
+        ]
         fallback_rows.append({
             "symbol": s["symbol"], "mode": "INTRADAY", "timeframe": "1d-fallback",
             "asOfDate": s.get("asOfDate"),
             "ltp": round(ltp, 2), "vwap": round(ltp, 2), "aboveVwap": bool(s.get("aboveEma20")),
             "rsi5m": round(rsi, 1), "volBurst": float(s.get("volRatio") or 0.0),
-            "patterns": s.get("patterns") or [], "bias": bias,
+            "patterns": s.get("patterns") or [], "bias": bias, "reasons": reasons,
             "sl": sl, "target1": t1, "target2": t2,
         })
     print(f"[INTRADAY] 5m/15m empty; wrote {len(fallback_rows)} 1d-fallback rows")
@@ -582,7 +666,7 @@ def scan_intraday_candidates(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="NSE Market Radar AI (Final Unified Stack)")
+    parser = argparse.ArgumentParser(description="NSE Market Radar AI (Complete with Justifications)")
     parser.add_argument("--mode", choices=["all", "swing", "intraday"], default="all")
     parser.add_argument("--fundamentals-refresh", type=int, default=120)
     parser.add_argument("--news-limit", type=int, default=50)
@@ -680,13 +764,14 @@ def main() -> None:
                 "news": {"score": 0.0, "label": "Neutral", "headlines": []},
                 "ml": {"probUp5d": None, "signal": "Rule-Only", "model": "None"},
                 "swing": {
-                    "side": "LONG_SWING", "score": score, "bullScore": score, "bearScore": bear_score,
+                    "side": "LONG_SWING", "verdict": "WAIT", "score": score, "bullScore": score, "bearScore": bear_score,
                     "tag": "Watch", "horizon": "5-15 sessions",
                     "stopLoss": bull_sl, "target1": bull_t1, "target2": bull_t2, "rr1": bull_rr1,
+                    "reasons": [],
                 },
                 "swingPlans": {
-                    "bull": {"stopLoss": bull_sl, "target1": bull_t1, "target2": bull_t2, "rr1": bull_rr1, "score": score},
-                    "bear": {"stopLoss": bear_sl, "target1": bear_t1, "target2": bear_t2, "rr1": bear_rr1, "score": bear_score},
+                    "bull": {"stopLoss": bull_sl, "target1": bull_t1, "target2": bull_t2, "rr1": bull_rr1, "score": score, "reasons": []},
+                    "bear": {"stopLoss": bear_sl, "target1": bear_t1, "target2": bear_t2, "rr1": bear_rr1, "score": bear_score, "reasons": []},
                 },
             }
             feat = np.array([
@@ -742,24 +827,29 @@ def main() -> None:
             plan = s["swingPlans"]["bear"] if is_short else s["swingPlans"]["bull"]
             plan["score"] = active_score
 
+            bull_reasons = build_trade_reasons(s, is_short=False)
+            bear_reasons = build_trade_reasons(s, is_short=True)
+
             if is_short:
+                verdict = "SELL"
                 tag = "Strong Short Swing" if active_score >= 72 else "Breakdown Watch"
+            elif bull_score >= 60 and (bull_score - bear_score) >= 8:
+                verdict = "BUY"
+                tag = "Strong Swing" if active_score >= 72 and s["rsi"] <= 78 else "Accumulate"
             else:
-                if active_score >= 72 and s["rsi"] <= 78:
-                    tag = "Strong Swing"
-                elif active_score >= 55:
-                    tag = "Accumulate"
-                elif s["rsi"] > 78:
-                    tag = "Overbought Watch"
-                else:
-                    tag = "Skip / Weak"
+                verdict = "WAIT"
+                tag = "Overbought Watch" if s["rsi"] > 78 else "Skip / Weak"
 
             s["swingPlans"]["bull"]["score"] = bull_score
+            s["swingPlans"]["bull"]["reasons"] = bull_reasons
             s["swingPlans"]["bear"]["score"] = bear_score
+            s["swingPlans"]["bear"]["reasons"] = bear_reasons
             s["swing"] = {
-                "side": side, "score": active_score, "bullScore": bull_score, "bearScore": bear_score,
+                "side": side, "verdict": verdict, "score": active_score,
+                "bullScore": bull_score, "bearScore": bear_score,
                 "tag": tag, "horizon": "5-15 sessions",
                 "stopLoss": plan["stopLoss"], "target1": plan["target1"], "target2": plan["target2"], "rr1": plan["rr1"],
+                "reasons": bear_reasons if is_short else bull_reasons,
             }
 
         stocks.sort(key=lambda x: (x["swing"]["score"], x["score"]), reverse=True)
