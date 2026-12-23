@@ -1,13 +1,13 @@
 """
-NSE A-Z Market Radar AI Scanner (Audited Full Stack)
+NSE A-Z Market Radar AI Scanner (Final Complete Edition)
 - Root/scripts-safe docs/ resolution
 - Daily 1y batch + start/end 5d refresh + per-ticker .history() fallback
 - asOfDate stamped on every swing & intraday row + dataQuality guard
 - All 20 candlestick patterns (10 bullish + 10 bearish)
 - Technicals: RSI(14), EMA20/50/200, ATR(14), volRatio, 52W range, 20D breakout
-- Fundamentals cache (sector, industry, PE, profitGrowth, ROE, mcapCr) + sectorBoosts
-- Leakage-free HistGradientBoostingClassifier 5d probability (OHLCV/pattern features)
-- Google News RSS sentiment + error telemetry
+- Fundamentals cache (sector, industry, PE, profitGrowth, ROE, mcapCr)
+- Uncapped sectorBoosts (all sectors present) + NSE broad & sectoral indices
+- Leakage-free HistGradientBoostingClassifier 5d probability + Google News RSS sentiment
 - Walk-forward 70/30 OOS pattern audit vs flat & buy-and-hold baselines
 - Data-backed BUY / SELL / WAIT verdicts + explicit reasons[] + NSE risk/sizing plans
 - Directional Intraday VWAP/ATR plans (5m -> 15m -> 1d-fallback) + health telemetry
@@ -50,6 +50,24 @@ DEFAULT_WATCHLIST = [
     "JUSTDIAL", "LICI", "RELIANCE", "TCS", "HDFCBANK", "SBIN",
     "ICICIBANK", "INFY", "LT", "SUNPHARMA", "AXISBANK",
 ]
+
+NSE_INDICES_MAP = {
+    "Nifty 50": "^NSEI",
+    "Sensex": "^BSESN",
+    "Nifty Bank": "^NSEBANK",
+    "Nifty IT": "^CNXIT",
+    "Nifty Auto": "^CNXAUTO",
+    "Nifty Pharma": "^CNXPHARMA",
+    "Nifty FMCG": "^CNXFMCG",
+    "Nifty Metal": "^CNXMETAL",
+    "Nifty Energy": "^CNXENERGY",
+    "Nifty Realty": "^CNXREALTY",
+    "Nifty Media": "^CNXMEDIA",
+    "Nifty PSU Bank": "^CNXPSUBANK",
+    "Nifty Infra": "^CNXINFRA",
+    "Nifty Commodities": "^CNXCOMMODITIES",
+    "Nifty Financial Services": "^CNXFIN",
+}
 
 BULLISH_20_NAMES = {
     "Hammer", "Inverse Hammer", "Bullish Engulfing", "Piercing Line",
@@ -136,7 +154,6 @@ def build_position_sizing(
     risk_rupees = round(capital * (risk_pct / 100.0), 2)
     qty = int(math.floor(risk_rupees / stop_dist))
     notional = round(qty * price, 2)
-    # Approximate round-trip slippage + statutory/brokerage drag (~0.12% base + slippage)
     drag_pct = round((2.0 * slippage_bps / 100.0) + 0.12, 2)
     return {
         "capital": capital,
@@ -313,7 +330,6 @@ def detect_all_20_patterns_at(
 def audit_pattern_edge_oos(
     frames: dict[str, pd.DataFrame], horizon: int = 5, max_syms: int = 250
 ) -> dict[str, dict[str, Any]]:
-    """Chronological 70/30 split with 5-bar embargo comparing against flat & buy-and-hold."""
     is_stats: dict[str, list[float]] = {p: [] for p in ALL_20_PATTERNS}
     oos_stats: dict[str, list[float]] = {p: [] for p in ALL_20_PATTERNS}
     oos_bh_stats: dict[str, list[float]] = {p: [] for p in ALL_20_PATTERNS}
@@ -324,10 +340,10 @@ def audit_pattern_edge_oos(
         if n_rows < 50 + horizon:
             continue
         split_idx = int(n_rows * 0.70)
-        o = df["Open"].to_numpy(dtype=float)
         h = df["High"].to_numpy(dtype=float)
         l = df["Low"].to_numpy(dtype=float)
         c = df["Close"].to_numpy(dtype=float)
+        o = df["Open"].to_numpy(dtype=float)
         atr_s = compute_atr_series(pd.Series(h), pd.Series(l), pd.Series(c)).to_numpy(dtype=float)
 
         for i in range(10, n_rows - horizon, 2):
@@ -563,7 +579,6 @@ def build_ml_dataset(
     horizon: int = 5,
     max_stocks_for_train: int = 600,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Point-in-time OHLCV/pattern dataset (no static fundamental snapshot leakage)."""
     X_rows: list[list[float]] = []
     y_rows: list[int] = []
     for sym in list(stock_dfs.keys())[:max_stocks_for_train]:
@@ -606,7 +621,7 @@ def build_ml_dataset(
     return np.asarray(X_rows, dtype=float), np.asarray(y_rows, dtype=int)
 
 
-def compute_sector_boosts(stocks: list[dict[str, Any]], top_n: int = 12) -> list[dict[str, Any]]:
+def compute_sector_boosts(stocks: list[dict[str, Any]], top_n: int = 0) -> list[dict[str, Any]]:
     buckets: dict[str, list[dict[str, Any]]] = {}
     for s in stocks:
         sec = s.get("sector") or "Other"
@@ -614,7 +629,7 @@ def compute_sector_boosts(stocks: list[dict[str, Any]], top_n: int = 12) -> list
 
     boosts: list[dict[str, Any]] = []
     for sec, rows in buckets.items():
-        if len(rows) < 2:
+        if not rows:
             continue
         avg_chg = round(sum(float(r.get("chgPct") or 0.0) for r in rows) / len(rows), 2)
         avg_swing = round(sum(float((r.get("swing") or {}).get("score") or 0.0) for r in rows) / len(rows), 1)
@@ -625,7 +640,40 @@ def compute_sector_boosts(stocks: list[dict[str, Any]], top_n: int = 12) -> list
         })
 
     boosts.sort(key=lambda x: (x["avgSwingScore"], x["avgChgPct"]), reverse=True)
-    return boosts[:top_n]
+    return boosts[:top_n] if top_n > 0 else boosts
+
+
+def fetch_nse_indices() -> list[dict[str, Any]]:
+    tickers = list(NSE_INDICES_MAP.values())
+    try:
+        df = yf.download(
+            tickers=tickers, period="1mo", interval="1d",
+            group_by="ticker", auto_adjust=True, threads=True, progress=False,
+        )
+    except Exception as exc:
+        print(f"[INDICES] batch download error: {exc}")
+        return []
+
+    rows: list[dict[str, Any]] = []
+    for name, tk in NSE_INDICES_MAP.items():
+        sub = _extract_ticker_df(df, tk)
+        if sub is None or sub.empty:
+            continue
+        clean = sub.dropna(subset=["Close"])
+        if len(clean) < 2:
+            continue
+        ltp = float(clean["Close"].iloc[-1])
+        prev = float(clean["Close"].iloc[-2])
+        chg_pct = round((ltp - prev) / prev * 100.0, 2) if prev > 0 else 0.0
+        rows.append({
+            "name": name,
+            "ticker": tk,
+            "asOfDate": str(clean.index[-1])[:10],
+            "ltp": round(ltp, 2),
+            "chgPct": chg_pct,
+        })
+    print(f"[INDICES] Populated {len(rows)} indices")
+    return rows
 
 
 def scan_intraday_candidates(
@@ -738,7 +786,7 @@ def scan_intraday_candidates(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="NSE Market Radar AI (Audited Full Stack)")
+    parser = argparse.ArgumentParser(description="NSE Market Radar AI (Final Complete Edition)")
     parser.add_argument("--mode", choices=["all", "swing", "intraday"], default="all")
     parser.add_argument("--fundamentals-refresh", type=int, default=120)
     parser.add_argument("--news-limit", type=int, default=50)
@@ -756,6 +804,7 @@ def main() -> None:
     stocks: list[dict[str, Any]] = []
     pattern_audit: dict[str, dict[str, Any]] = {}
     swing_health: dict[str, Any] = {}
+    indices_data: list[dict[str, Any]] = []
 
     if args.mode in ("all", "swing"):
         cache, fund_errors = backfill_fundamentals(symbols, cache, max_refresh=args.fundamentals_refresh)
@@ -764,6 +813,7 @@ def main() -> None:
         frames = download_daily_batches(symbols)
         frames = refresh_latest_daily_bars(symbols, frames)
         pattern_audit = audit_pattern_edge_oos(frames)
+        indices_data = fetch_nse_indices()
         latest_dates = [str(df.dropna(subset=["Close"]).index[-1])[:10] for df in frames.values() if not df.dropna(subset=["Close"]).empty]
         batch_max_date = max(latest_dates) if latest_dates else ""
 
@@ -961,7 +1011,7 @@ def main() -> None:
             }
 
         stocks.sort(key=lambda x: (x["swing"]["score"], x["score"]), reverse=True)
-        sector_boosts = compute_sector_boosts(stocks, top_n=12)
+        sector_boosts = compute_sector_boosts(stocks, top_n=0)
         swing_health = {
             "requestedSymbols": len(symbols),
             "downloadedCount": len(stocks),
@@ -982,17 +1032,19 @@ def main() -> None:
                 "patternCatalogCount": len(ALL_20_PATTERNS),
                 "patternAudit": pattern_audit,
                 "sectorBoosts": sector_boosts,
+                "indices": indices_data,
                 "health": swing_health,
                 "stocks": stocks,
             })),
             encoding="utf-8",
         )
-        print(f"Saved {len(stocks)} swing stocks (dropped={len(missing_symbols)}, stale={stale_bar_count}) to {OUT_PATH}")
+        print(f"Saved {len(stocks)} swing stocks ({len(sector_boosts)} sectors, {len(indices_data)} indices) to {OUT_PATH}")
     elif OUT_PATH.exists():
         raw = json.loads(OUT_PATH.read_text(encoding="utf-8"))
         stocks = raw.get("stocks", [])
         pattern_audit = raw.get("patternAudit", {})
         swing_health = raw.get("health", {})
+        indices_data = raw.get("indices", [])
 
     if args.mode in ("all", "intraday"):
         intra_syms = list(dict.fromkeys(DEFAULT_WATCHLIST + [s["symbol"] for s in stocks[:25]]))[: args.intraday_limit]
