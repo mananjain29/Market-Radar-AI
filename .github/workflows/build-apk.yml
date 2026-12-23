@@ -21,6 +21,16 @@ jobs:
           distribution: "temurin"
           java-version: "21"
       - uses: android-actions/setup-android@v3
+        with:
+          api-level: 35
+          build-tools-version: "35.0.0"
+          cache: false
+
+      - name: Ensure Android SDK licenses are accepted
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          mkdir -p "$SDK_ROOT/licenses"
+          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
 
       - name: Initialize & Sync Capacitor Android
         working-directory: android-app
