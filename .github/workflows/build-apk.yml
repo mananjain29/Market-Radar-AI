@@ -16,21 +16,15 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "22"
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: "temurin"
           java-version: "21"
       - uses: android-actions/setup-android@v3
         with:
-          api-level: 35
-          build-tools-version: "35.0.0"
-          cache: false
-
-      - name: Ensure Android SDK licenses are accepted
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          mkdir -p "$SDK_ROOT/licenses"
-          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+          cmdline-tools-version: "20.0"
+          accept-android-sdk-licenses: true
+          packages: "platform-tools;platforms;android-35;build-tools;35.0.0"
 
       - name: Initialize & Sync Capacitor Android
         working-directory: android-app
