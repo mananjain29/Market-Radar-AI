@@ -310,14 +310,19 @@
       const chg = Number(s.chgPct ?? 0);
       const sw = s.swing || {};
       const isShort = sw.side === "SHORT_SWING";
+      const verdict = sw.verdict || (isShort ? "SELL" : (sw.score >= 60 ? "BUY" : "WAIT"));
       const plan = normalizePlan(s.ltp, sw, s.atrPct, isShort);
       const mlPct = s.ml?.probUp5d != null ? (s.ml.probUp5d * 100).toFixed(1) + "%" : "—";
       const news = s.news || {};
       const emaStack = [s.aboveEma20 ? "20" : null, s.aboveEma50 ? "50" : null, s.aboveEma200 ? "200" : null].filter(Boolean).join("/") || "None";
       const patTags = (s.patterns || []).map(p => `<span class="tag ${BEAR_PATS.includes(p) ? "warn" : "pattern"}">${p}</span>`).join("");
+      const topReasons = (sw.reasons || []).slice(0, 2);
+      const reasonHtml = topReasons.length
+        ? `<div class="news-line"><b>Why ${verdict}:</b> ${topReasons.join(" • ")}</div>`
+        : "";
       return `<div class="stock-card" onclick="openStock('${s.symbol}')">
         <div class="stock-top">
-          <div><div class="sym">${s.symbol}</div><div class="sec-sub">${s.sector || "Other"} • Bar ${s.asOfDate || "—"} • ${isShort ? "SELL" : "BUY"}</div></div>
+          <div><div class="sym">${s.symbol}</div><div class="sec-sub">${s.sector || "Other"} • Bar ${s.asOfDate || "—"} • ${verdict}</div></div>
           <div class="price-box"><div class="ltp">₹${fmt(s.ltp)}</div><div class="chg ${chg >= 0 ? "pos" : "neg"}">${chg >= 0 ? "+" : ""}${chg}%</div></div>
         </div>
         <div class="kv-strip">
@@ -327,12 +332,13 @@
           <div class="kv"><span>${isShort ? "Sell Plan" : "Buy Plan"}</span><b>SL ₹${plan.sl} • T1 ₹${plan.t1}</b></div>
         </div>
         <div class="tags">
-          <span class="tag score">Swing ${fmt(sw.score)} (${sw.tag || "—"})</span>
+          <span class="tag score">${verdict} ${fmt(sw.score)} (${sw.tag || "—"})</span>
           <span class="tag ${isShort ? "warn" : "breakout"}">${isShort ? `T2 ₹${plan.t2} < T1 < LTP < SL` : `SL < LTP < T1 < T2 • ${plan.rr1}R`}</span>
           ${s.breakout ? `<span class="tag breakout">20D Breakout</span>` : ""}
           <span class="tag">52W H ${fmt(s.dist52h, "%")}</span>
           ${patTags}
         </div>
+        ${reasonHtml}
         ${(news.headlines && news.headlines[0]) ? `<div class="news-line">${news.headlines[0]}</div>` : ""}
       </div>`;
     }
@@ -393,6 +399,7 @@
         const isShort = r.bias === "SHORT_INTRADAY";
         const plan = normalizePlan(r.ltp, r, 2.2, isShort);
         const cls = r.bias === "LONG_INTRADAY" ? "pos" : (isShort ? "neg" : "");
+        const topReasons = (r.reasons || []).slice(0, 2);
         return `<div class="stock-card" onclick="openStock('${r.symbol}')">
           <div class="stock-top">
             <div><div class="sym">${r.symbol}</div><div class="sec-sub">VWAP ₹${fmt(r.vwap)} • RSI ${fmt(r.rsi5m)} • ${r.asOfDate || tf}</div></div>
@@ -404,6 +411,7 @@
             <span class="tag breakout">T1 ₹${plan.t1}</span>
             <span class="tag score">T2 ₹${plan.t2}</span>
           </div>
+          ${topReasons.length ? `<div class="news-line"><b>Why:</b> ${topReasons.join(" • ")}</div>` : ""}
         </div>`;
       }).join("");
     }
@@ -474,6 +482,21 @@
       const activePlan = MARKET_MODE === "INTRADAY" && intra ? normalizePlan(ltp, intra, atrPct, isShort) : (isShort ? bearPlan : bullPlan);
       const refPrice = MARKET_MODE === "INTRADAY" && intra ? Number(intra.vwap) : NaN;
 
+      const activeReasons = (MARKET_MODE === "INTRADAY" && intra)
+        ? (intra.reasons || [])
+        : (isShort ? (s?.swingPlans?.bear?.reasons || []) : (s?.swingPlans?.bull?.reasons || []));
+
+      const reasonsBox = `
+        <div class="metric" style="margin:10px 0;border-color:${isShort ? "rgba(239,68,68,0.45)" : "rgba(16,185,129,0.45)"};">
+          <div class="metric-label" style="color:${isShort ? "#fca5a5" : "#6ee7b7"};font-weight:700;">
+            WHY ${isShort ? "SELL / SHORT" : "BUY / LONG"} (${activeReasons.length} data signals)
+          </div>
+          <ul style="margin:6px 0 0 16px;font-size:12px;line-height:1.5;color:#e5e7eb;">
+            ${activeReasons.map(r => `<li>${r}</li>`).join("") || "<li>No strong signals — wait for confirmation</li>"}
+          </ul>
+        </div>
+      `;
+
       document.getElementById("modalContent").innerHTML = `
         <div class="modal-head">
           <div>
@@ -492,10 +515,11 @@
           <div class="metric"><div class="metric-label">Fundamentals</div><div class="metric-val">PE ${fmt(s?.pe)} • ROE ${fmt(s?.roe, "%")} • Gr ${fmt(s?.profitGrowth, "%")}</div></div>
         </div>
         <div class="grid-metrics">
-          <div class="metric"><div class="metric-label">BUY Plan (Swing)</div><div class="metric-val">SL ₹${bullPlan.sl} • T1 ₹${bullPlan.t1} • T2 ₹${bullPlan.t2}</div></div>
-          <div class="metric"><div class="metric-label">SELL Plan (Swing)</div><div class="metric-val">SL ₹${bearPlan.sl} • T1 ₹${bearPlan.t1} • T2 ₹${bearPlan.t2}</div></div>
+          <div class="metric"><div class="metric-label">BUY Plan (Swing)</div><div class="metric-val">Score ${fmt(s?.swingPlans?.bull?.score)} • SL ₹${bullPlan.sl} • T1 ₹${bullPlan.t1}</div></div>
+          <div class="metric"><div class="metric-label">SELL Plan (Swing)</div><div class="metric-val">Score ${fmt(s?.swingPlans?.bear?.score)} • SL ₹${bearPlan.sl} • T1 ₹${bearPlan.t1}</div></div>
           <div class="metric"><div class="metric-label">ML 5d / News</div><div class="metric-val">${s?.ml?.probUp5d != null ? (s.ml.probUp5d * 100).toFixed(1) + "%" : "—"} • ${s?.news?.label || "Neutral"}</div></div>
         </div>
+        ${reasonsBox}
         <div class="chart-box">
           <canvas id="levelCanvas" style="width:100%;height:230px;display:block;"></canvas>
           <div class="chart-actions">
