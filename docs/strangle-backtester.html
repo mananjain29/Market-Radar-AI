@@ -37,6 +37,9 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
+        <a href="./index.html" class="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-700">
+          ← Radar AI
+        </a>
         <span id="statusBadge" class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300">
           Sample Data Active — Upload Full Year CSV
         </span>
@@ -69,7 +72,7 @@
             Drag & Drop <span class="mono text-sky-300">nifty_2026_0915_1530_50_to_700_FULL_YEAR_2.csv</span> here to load all 2026 trading days
           </div>
           <div id="metaLine" class="mt-0.5 text-xs text-slate-400">
-            Active Range: <strong class="text-emerald-400">±50 to ±700 pts</strong> (Default: ±200) • Lot Size: <span class="mono">65</span> • Supports <span class="mono">DD-MM-YYYY HH:MM</span> &amp; <span class="mono">YYYY-MM-DD HH:MM</span>
+            Active Range: <strong class="text-emerald-400">±50 to ±700 pts</strong> (Default: ±200) • Lot Size: <span class="mono">65</span> • Supports <span class="mono">DD-MM-YYYY HH:MM</span> & <span class="mono">YYYY-MM-DD HH:MM</span>
           </div>
         </div>
         <div id="progressBox" class="hidden min-w-[220px]">
@@ -158,7 +161,7 @@
         </div>
 
         <button id="btnSyncBounds" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-700">
-          Reset Dates &amp; Times to CSV Bounds
+          Reset Dates & Times to CSV Bounds
         </button>
       </div>
 
@@ -172,7 +175,7 @@
     <!-- Summary KPI Cards -->
     <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       <div class="rounded-2xl border border-slate-800 bg-[#111827] p-4">
-        <div class="text-[11px] font-semibold text-slate-400">Total Net P&amp;L</div>
+        <div class="text-[11px] font-semibold text-slate-400">Total Net P&L</div>
         <div id="kpiNetPnl" class="mono mt-1 text-xl font-extrabold text-emerald-400">₹0</div>
         <div id="kpiDaysCount" class="mono mt-1 text-[11px] text-slate-500">0 Trading Days</div>
       </div>
@@ -184,7 +187,7 @@
       </div>
 
       <div class="rounded-2xl border border-slate-800 bg-[#111827] p-4">
-        <div class="text-[11px] font-semibold text-slate-400">Est. Margin &amp; ROI</div>
+        <div class="text-[11px] font-semibold text-slate-400">Est. Margin & ROI</div>
         <div id="kpiMargin" class="mono mt-1 text-xl font-extrabold text-amber-300">₹0</div>
         <div id="kpiRoi" class="mono mt-1 text-[11px] font-semibold text-emerald-400">ROI: 0.0%</div>
       </div>
@@ -212,7 +215,7 @@
     <section class="rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-5">
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 id="chartTitle" class="text-sm font-bold text-white">Cumulative P&amp;L Curve (±200 Short Strangle)</h2>
+          <h2 id="chartTitle" class="text-sm font-bold text-white">Cumulative P&L Curve (±200 Short Strangle)</h2>
           <p class="text-xs text-slate-400">Daily cumulative equity progression in ₹</p>
         </div>
         <button id="btnExportCsv" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-700">
@@ -228,8 +231,8 @@
     <section class="overflow-hidden rounded-2xl border border-slate-800 bg-[#111827] shadow-xl">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-3.5 sm:px-6">
         <div>
-          <h2 id="logTitle" class="text-sm font-bold text-white">Daily Execution Log (CE +200 &amp; PE -200 Entry / Exit)</h2>
-          <p class="text-xs text-slate-400">Exact sell price, buy-back exit price, exit reason (<span class="text-emerald-400">TARGET HIT</span>, <span class="text-rose-400">SL HIT</span>, <span class="text-amber-300">COST SL</span>, <span class="text-sky-300">TIME EXIT</span>), and net day P&amp;L</p>
+          <h2 id="logTitle" class="text-sm font-bold text-white">Daily Execution Log (CE +200 & PE -200 Entry / Exit)</h2>
+          <p class="text-xs text-slate-400">Exact sell price, buy-back exit price, exit reason (<span class="text-emerald-400">TARGET HIT</span>, <span class="text-rose-400">SL HIT</span>, <span class="text-amber-300">COST SL</span>, <span class="text-sky-300">TIME EXIT</span>), and net day P&L</p>
         </div>
         <div class="flex gap-1.5 text-xs">
           <button type="button" data-f="ALL" class="f-btn rounded-lg bg-slate-800 px-2.5 py-1 font-bold text-white">All</button>
@@ -249,7 +252,7 @@
               <th id="thPeHeader" class="px-3 py-3">PE -200 (Sell → Exit)</th>
               <th class="px-3 py-3">PE Status</th>
               <th class="px-3 py-3 text-right">Hedge</th>
-              <th class="px-3 py-3 text-right">Day Net P&amp;L</th>
+              <th class="px-3 py-3 text-right">Day Net P&L</th>
               <th class="px-3 py-3 text-center">Result</th>
             </tr>
           </thead>
@@ -265,7 +268,7 @@
     // STATE
     // =========================================================================
     const FULL_RANGE_OFFSETS = [50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700];
-    let daysMap = {};       // 'YYYY-MM-DD' -> { date, displayDate, expiry, atm, lotSize, times: [], legs: { 'call_50'..'put_700' } }
+    let daysMap = {};
     let dateKeys = [];
     let availableOffsets = [...FULL_RANGE_OFFSETS];
     let lotSizeGlobal = 65;
@@ -289,7 +292,6 @@
       return '₹0';
     }
 
-    // Parse both DD-MM-YYYY HH:MM[:SS] and YYYY-MM-DD HH:MM[:SS]
     function parseTimestamp(raw) {
       if (!raw) return null;
       const clean = raw.trim().replace(/^["']|["']$/g, '');
@@ -315,9 +317,6 @@
       return { isoDate, displayDate, hhmm };
     }
 
-    // =========================================================================
-    // CHUNKED CSV LOADER (HANDLES FULL YEAR CSV WITHOUT BROWSER FREEZE)
-    // =========================================================================
     async function loadCsvFile(file) {
       const progressBox = document.getElementById('progressBox');
       const progressBar = document.getElementById('progressBar');
@@ -516,9 +515,6 @@
       });
     }
 
-    // =========================================================================
-    // BUILT-IN SAMPLE DATA (+/- 50 TO +/- 700 FULL RANGE)
-    // =========================================================================
     function initSampleData() {
       const times = [];
       for (let m = 15; m <= 60; m++) {
@@ -595,9 +591,6 @@
       runBacktest();
     }
 
-    // =========================================================================
-    // SIMULATION ENGINE (+/- 200 SHORT STRANGLE)
-    // =========================================================================
     function simulateLeg(legObj, sessionTimes, slPct, tpPct) {
       let entryT = null;
       for (let i = 0; i < sessionTimes.length - 1; i++) {
@@ -717,7 +710,6 @@
         const cePnl = (ceState.entryPrice - ceState.exitPrice) * qty;
         const pePnl = (peState.entryPrice - peState.exitPrice) * qty;
 
-        // Optional +/- 700 hedge P&L
         let hedgePnl = 0;
         if (useHedge && offset < 700) {
           const hCe = day.legs['call_700'];
@@ -813,7 +805,7 @@
       });
 
       if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">No trades found for current filter. Click <strong>Reset Dates &amp; Times to CSV Bounds</strong> above.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">No trades found for current filter. Click <strong>Reset Dates & Times to CSV Bounds</strong> above.</td></tr>`;
         return;
       }
 
@@ -987,3 +979,11 @@
   </script>
 </body>
 </html>
+```[cite: 2]
+
+`docs/index.html` ke tab bar mein bas ye link add kar dena:
+
+```html
+<a class="tab-btn" href="./strangle-backtester.html" style="text-decoration:none;display:inline-flex;align-items:center;">
+  Strangle Backtester
+</a>
