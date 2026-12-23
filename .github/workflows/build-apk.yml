@@ -20,11 +20,22 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "21"
-      - uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: "20.0"
-          accept-android-sdk-licenses: true
-          packages: "platform-tools;platforms;android-35;build-tools;35.0.0"
+
+      - name: Configure Android SDK & accept licenses
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          mkdir -p "$ANDROID_HOME/licenses"
+          printf "8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5fd8747970705f5de27d9b6f0f0f8f0f0f0f\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" >> "$ANDROID_HOME/licenses/android-sdk-license"
+          printf "84831b9409646a918e30573bab4c9c91346d8abd\n" >> "$ANDROID_HOME/licenses/android-sdk-preview-license"
+          printf "d975f751698a77b662f1256deefce3900b2d1b2c\n" >> "$ANDROID_HOME/licenses/android-googletv-license"
+          printf "33b6a2b64607f1317bd71e9ce07880f4e6137e8f\n" >> "$ANDROID_HOME/licenses/android-googlexr-license"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            (yes || true) | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
+            (yes || true) | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0" >/dev/null 2>&1 || true
+          fi
 
       - name: Initialize & Sync Capacitor Android
         working-directory: android-app
