@@ -68,7 +68,7 @@ jobs:
           fi
           ls -lh docs/
 
-      - name: Verify max asOfDate in radar JSONs
+      - name: Verify max asOfDate and schema in radar JSONs
         run: |
           python - <<'PY'
           import collections, json, pathlib
@@ -83,10 +83,13 @@ jobs:
               dates = [s.get("asOfDate") for s in stocks if s.get("asOfDate")]
               counts = dict(sorted(collections.Counter(dates).items(), reverse=True)[:5])
               max_date = max(dates) if dates else None
+              sample = stocks[0] if stocks else {}
               print(
                   f"[DIAG] {rel} | updatedAt={data.get('updatedAt')} | "
                   f"tf={data.get('timeframe')} | total={len(stocks)} | "
-                  f"maxAsOf={max_date} | topDates={counts}"
+                  f"sectors={len(data.get('sectorBoosts') or [])} | "
+                  f"maxAsOf={max_date} | topDates={counts} | "
+                  f"ema20={sample.get('ema20')} rsi={sample.get('rsi')}"
               )
               if not max_date:
                   raise SystemExit(f"ERROR: No asOfDate values found in {rel}")
