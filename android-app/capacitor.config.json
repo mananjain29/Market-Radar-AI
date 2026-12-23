@@ -1,0 +1,8 @@
+{
+  "appId": "com.mananjain29.nseradar",
+  "appName": "NSE Radar AI",
+  "webDir": "../docs",
+  "server": {
+    "androidScheme": "https"
+  }
+}
